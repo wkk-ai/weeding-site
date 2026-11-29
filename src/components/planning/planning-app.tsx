@@ -589,6 +589,11 @@ function Hoje({
         <p className="mt-4 rounded-xl bg-[#f8efe0] p-3 text-sm text-wine/80">
           Buffet estimado: {money(buffet)} · {confirmed} × {money(plan.perHead)}
         </p>
+        <div className="mt-4 flex flex-wrap gap-3 text-sm font-semibold text-wine">
+          <Link href="/casal" className="underline">Quanto falta</Link>
+          <Link href="/fornecedores" className="underline">Fornecedores com preço</Link>
+          <Link href="/contratos" className="underline">Contratos</Link>
+        </div>
       </div>
       <div className="hidden md:block">
         <p className="text-xs uppercase tracking-[0.2em] text-wine/50">Os próximos meses</p>
@@ -1064,6 +1069,17 @@ function Mais({
           <strong className="text-wine">{t}</strong>
           <p className="text-sm text-wine/60">{d}</p>
         </button>
+      ))}
+      {[
+        ["/casal", "Meu casamento", "Quanto falta: contratar, pagar, responder."],
+        ["/fornecedores", "Fornecedores com preço", "Espaço, buffet, foto e decoração já com o total para os seus convidados."],
+        ["/contratos", "Contratos e parcelas", "Propostas, assinatura e pagamento de cada fornecedor."],
+        ["/dia-d", "Dia D e check-in", "Cronograma da equipe e recepção dos convidados."],
+      ].map(([href, t, d]) => (
+        <Link key={href} href={href} className="block w-full max-w-lg rounded-2xl bg-white p-5 text-left shadow-sm">
+          <strong className="text-wine">{t}</strong>
+          <p className="text-sm text-wine/60">{d}</p>
+        </Link>
       ))}
       <Link href="/criar" className="block max-w-lg text-sm font-semibold text-wine underline">
         Abrir o editor do site
