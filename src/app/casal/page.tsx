@@ -1,0 +1,178 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import {
+  CATEGORIES,
+  categoryBudget,
+  contractTotal,
+  hiredThreads,
+  money,
+  monthsLeft,
+  paidTotal,
+  progressOf,
+  vendorById,
+  type CategoryId,
+} from "@/lib/marketplace";
+import { Card, MarketShell, btnGold, btnLine, useMarket } from "@/components/market/ui";
+
+export default function CasalPage() {
+  const { m, persist, plan, ready } = useMarket();
+  const pr = useMemo(() => progressOf(m, plan), [m, plan]);
+
+  const byCat = useMemo(() => {
+    const out: Record<string, { contracted: number; paid: number; vendor: string }> = {};
+    for (const t of hiredThreads(m)) {
+      const v = vendorById(m, t.vendorId);
+      if (!v) continue;
+      const cur = out[v.category] ?? { contracted: 0, paid: 0, vendor: "" };
+      out[v.category] = { contracted: cur.contracted + contractTotal(t), paid: cur.paid + paidTotal(t), vendor: v.name };
+    }
+    return out;
+  }, [m]);
+
+  if (!ready) return <MarketShell role="casal"><p className="pt-10 text-wine/60">Carregando…</p></MarketShell>;
+
+  const names = plan.p1 && plan.p2 ? `${plan.p1} & ${plan.p2}` : "Vocês";
+  const months = monthsLeft(plan.date);
+  const core = pr.missingCategories.filter((c) => c.phase === 2);
+  const next =
+    pr.dueInstallments[0]
+      ? { title: `Pagar ${pr.dueInstallments[0].inst.n === 0 ? "o sinal" : `a parcela ${pr.dueInstallments[0].inst.n}`} de ${pr.dueInstallments[0].vendor.name}`, href: `/contratos?t=${pr.dueInstallments[0].thread.id}`, cta: "Pagar" }
+      : core[0]
+        ? { title: `Contratar ${core[0].label.toLowerCase()}`, href: `/fornecedores?cat=${core[0].id}`, cta: "Ver opções com preço" }
+        : pr.pendingGuests
+          ? { title: `Cobrar ${pr.pendingGuests} convidados sem resposta`, href: "/planejar?porta=hoje", cta: "Abrir convidados" }
+          : { title: "Fechar o resto da equipe", href: "/fornecedores", cta: "Ver fornecedores" };
+
+  const setBudget = (id: CategoryId, value: number) => persist({ ...m, categoryBudget: { ...m.categoryBudget, [id]: value } });
+
+  return (
+    <MarketShell role="casal">
+      <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-[1.1fr_.9fr]">
+        <div>
+          <p className="text-xs uppercase tracking-[0.2em] text-wine/50">
+            {names} · {plan.date || "data a definir"} · {plan.city}
+          </p>
+          <h1 className="mt-2 font-serif text-5xl italic text-wine">{pr.pct}% pronto.</h1>
+          <div className="mt-3 h-3 overflow-hidden rounded-full bg-white shadow-inner" aria-label={`${pr.pct}% pronto`}>
+            <div className="h-full rounded-full bg-[#c4a574] transition-all" style={{ width: `${pr.pct}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-wine/60">
+            {months != null ? `Faltam ${months} meses. ` : ""}Conta: fornecedores principais fechados, tarefas, respostas dos convidados e parcelas pagas.
+          </p>
+
+          <Card className="mt-6 border border-[#c4a574]/50">
+            <p className="text-xs uppercase tracking-wide text-wine/50">Próximo passo</p>
+            <p className="mt-1 font-serif text-3xl italic text-wine">{next.title}.</p>
+            <Link href={next.href} className={`mt-4 inline-block ${btnGold}`}>
+              {next.cta}
+            </Link>
+          </Card>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {[
+              ["Falta contratar", String(pr.missingCategories.length), "/fornecedores"],
+              ["Parcelas abertas", String(pr.dueInstallments.length), "/contratos"],
+              ["Sem resposta", String(pr.pendingGuests), "/planejar?porta=hoje"],
+              ["Pedidos abertos", String(pr.openRequests.length), "/contratos"],
+            ].map(([k, val, href]) => (
+              <Link key={k} href={href} className="rounded-2xl bg-white p-4 shadow-sm">
+                <p className="text-xs text-wine/50">{k}</p>
+                <p className="font-serif text-3xl text-wine">{val}</p>
+              </Link>
+            ))}
+          </div>
+
+          <h2 className="mt-8 font-serif text-2xl italic text-wine">Falta contratar</h2>
+          <p className="text-sm text-wine/60">Ordem sugerida: primeiro o que mais pesa no orçamento e some da agenda.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {pr.missingCategories.length ? (
+              pr.missingCategories.map((c) => (
+                <Link key={c.id} href={`/fornecedores?cat=${c.id}`} className="rounded-full bg-white px-4 py-2 text-sm text-wine shadow-sm">
+                  {c.label} →
+                </Link>
+              ))
+            ) : (
+              <p className="text-sm text-sage">Equipe completa.</p>
+            )}
+          </div>
+
+          <h2 className="mt-8 font-serif text-2xl italic text-wine">Falta pagar</h2>
+          {pr.dueInstallments.length ? (
+            <ul className="mt-3 divide-y divide-wine/10 rounded-2xl bg-white px-4 shadow-sm">
+              {pr.dueInstallments.slice(0, 8).map(({ thread, vendor, inst }) => (
+                <li key={`${thread.id}-${inst.n}`} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <div>
+                    <strong className="text-wine">{vendor.name}</strong>
+                    <p className="text-xs text-wine/50">
+                      {inst.n === 0 ? "Sinal" : `Parcela ${inst.n}`} · vence {inst.due}
+                    </p>
+                  </div>
+                  <Link href={`/contratos?t=${thread.id}`} className="font-semibold text-wine underline">
+                    {money(inst.amount)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-wine/60">Nada vencendo. Parcelas aparecem aqui quando um contrato for assinado.</p>
+          )}
+        </div>
+
+        <div>
+          <h2 className="font-serif text-2xl italic text-wine">Orçamento por categoria</h2>
+          <p className="text-sm text-wine/60">
+            Teto total {money(plan.budget)}. Contratado {money(pr.contracted)} · pago {money(pr.paid)}.
+          </p>
+          <div className="mt-3 space-y-2">
+            {CATEGORIES.map((c) => {
+              const planned = categoryBudget(m, plan, c);
+              const got = byCat[c.id];
+              const over = planned > 0 && got && got.contracted > planned;
+              return (
+                <div key={c.id} className={`rounded-2xl bg-white p-4 shadow-sm ${over ? "ring-2 ring-wine/40" : ""}`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <strong className="text-wine">{c.label}</strong>
+                    <label className="text-xs text-wine/50">
+                      previsto R${" "}
+                      <input
+                        type="number"
+                        min={0}
+                        step={500}
+                        value={planned || ""}
+                        placeholder="defina"
+                        onChange={(e) => setBudget(c.id, Number(e.target.value) || 0)}
+                        className="w-24 rounded-lg border border-wine/15 px-2 py-1 text-right text-sm text-wine"
+                      />
+                    </label>
+                  </div>
+                  {got ? (
+                    <p className="mt-1 text-xs text-wine/70">
+                      {got.vendor}: contratado {money(got.contracted)} · pago {money(got.paid)}
+                      {over ? ` · ${money(got.contracted - planned)} acima do previsto` : ""}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-wine/40">Ainda não contratado</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs text-wine/50">
+            Sugestão inicial só para espaço (10,42%), buffet (17,51%) e decoração (9,63%), da pesquisa Casar.com + Assessoria VIP (dez/2025). As
+            outras categorias ficam em branco até vocês definirem.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link href="/planejar?porta=hoje" className={btnLine}>
+              Tarefas e convidados
+            </Link>
+            <Link href="/criar" className={btnLine}>
+              Site do casamento
+            </Link>
+          </div>
+        </div>
+      </div>
+    </MarketShell>
+  );
+}

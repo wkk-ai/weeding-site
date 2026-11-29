@@ -75,6 +75,20 @@ src/
 4. Domínio wildcard: `*.nossocasamento.com.br` → Vercel
 5. Registre domínio master no Hostinger, DNS no Cloudflare
 
+## Marketplace (fases 2 a 4 do plano de negócios)
+
+Roda no navegador (localStorage) para funcionar na prévia estática; o esquema para Supabase está em `supabase/migrations/004_marketplace.sql`. Fornecedores e preços de demonstração são fictícios e marcados como "exemplo".
+
+- `/casal` — quanto falta: contratar, pagar, responder; orçamento por categoria
+- `/fornecedores` — busca com preço calculado pelos convidados, filtros, comparador
+- `/fornecedores/perfil?id=` — pacotes, avaliações, pedido de orçamento
+- `/contratos` — proposta, contrato com assinatura, parcelas, avaliação
+- `/painel-fornecedor` — pedidos, agenda, pacotes, recebimentos, desempenho, plano Pro
+- `/painel-fornecedor/cadastro` — vitrine grátis com CNPJ validado
+- `/assessoria` — carteira de casais, tarefas, indicação
+- `/dia-d` — cronograma, equipe, check-in
+- `/servicos` — antecipação, crédito, seguro, lua de mel e cidades (lista de espera)
+
 ## Rotas públicas do casal
 
 - `/s/{slug}` — homepage

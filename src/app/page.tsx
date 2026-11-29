@@ -95,6 +95,41 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section className="px-4 py-16 sm:py-20">
+          <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-2">
+            <div className="rounded-3xl bg-white p-8 shadow-sm">
+              <p className="text-xs tracking-[0.3em] text-wine/50">PARA O CASAL</p>
+              <h3 className="mt-3 font-serif text-3xl italic text-wine">Fornecedor com preço de verdade.</h3>
+              <p className="mt-2 text-wine/70">
+                Espaço, buffet, foto e decoração com o total já calculado para os seus convidados. Proposta, contrato e parcelas no mesmo lugar.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link href="/fornecedores" className="rounded-full bg-wine px-6 py-3 text-sm font-semibold text-white">
+                  Ver fornecedores
+                </Link>
+                <Link href="/casal" className="rounded-full border border-wine/20 px-6 py-3 text-sm font-semibold text-wine">
+                  Quanto falta
+                </Link>
+              </div>
+            </div>
+            <div className="rounded-3xl bg-wine p-8 text-white">
+              <p className="text-xs tracking-[0.3em] text-white/60">PARA O FORNECEDOR</p>
+              <h3 className="mt-3 font-serif text-3xl italic">Paga só quando fecha.</h3>
+              <p className="mt-2 text-white/80">
+                Vitrine grátis, pedidos já com data e convidados, contrato e cobrança das parcelas. Comissão só sobre contrato fechado.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link href="/painel-fornecedor/cadastro" className="rounded-full bg-[#c4a574] px-6 py-3 text-sm font-semibold text-[#2a1c18]">
+                  Criar vitrine grátis
+                </Link>
+                <Link href="/assessoria" className="rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white">
+                  Sou assessoria
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="bg-white px-4 py-16 sm:py-20">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-center font-serif text-3xl italic text-wine sm:text-4xl">

@@ -18,6 +18,7 @@ export function SiteHeader() {
         <nav className="hidden items-center gap-8 text-sm font-medium text-wine/80 md:flex">
           <Link href="#como-funciona" className="hover:text-wine">Como funciona</Link>
           <Link href="/planejar" className="hover:text-wine">Planejar</Link>
+          <Link href="/fornecedores" className="hover:text-wine">Fornecedores</Link>
           <Link href="/criar" className="hover:text-wine">Montar o site</Link>
           <Link href="/demo" className="hover:text-wine">Ver um casamento</Link>
           <Link href="#precos" className="hover:text-wine">Preços</Link>
@@ -46,6 +47,8 @@ export function SiteHeader() {
         <nav className="space-y-3 border-t border-wine/10 px-4 py-4 md:hidden">
           <Link href="#como-funciona" className="block text-wine" onClick={() => setOpen(false)}>Como funciona</Link>
           <Link href="/planejar" className="block text-wine" onClick={() => setOpen(false)}>Planejar</Link>
+          <Link href="/fornecedores" className="block text-wine" onClick={() => setOpen(false)}>Fornecedores</Link>
+          <Link href="/painel-fornecedor" className="block text-wine" onClick={() => setOpen(false)}>Sou fornecedor</Link>
           <Link href="/criar" className="block text-wine" onClick={() => setOpen(false)}>Montar o site</Link>
           <Link href="/demo" className="block text-wine" onClick={() => setOpen(false)}>Ver um casamento</Link>
           <Link href="#precos" className="block text-wine" onClick={() => setOpen(false)}>Preços</Link>
