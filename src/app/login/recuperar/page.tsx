@@ -13,7 +13,7 @@ export default function RecuperarPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim()) {
-      setError("Escreve teu e-mail.");
+      setError("Escreva o e-mail da conta.");
       return;
     }
     setError("");
@@ -32,11 +32,11 @@ export default function RecuperarPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-cream px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-        <Link href="/" className="mb-8 flex items-center justify-center gap-2 font-serif text-xl font-bold text-wine">
+        <Link href="/" className="mb-8 flex items-center justify-center gap-2 font-display text-xl text-wine">
           <Heart className="h-5 w-5 fill-wine-light text-wine-light" />
           NossoCasamento
         </Link>
-        <h1 className="text-center font-serif text-2xl font-bold text-wine">Esqueci a senha</h1>
+        <h1 className="text-center font-display text-3xl text-wine">Esqueci a senha</h1>
         {sent ? (
           <p className="mt-6 text-center text-wine/70">
             Se o e-mail existir, você recebe um link para criar uma senha nova.
@@ -62,14 +62,14 @@ export default function RecuperarPage() {
                 {error}
               </p>
             ) : null}
-            <button className="w-full rounded-full bg-wine py-3 font-semibold text-white">
-              Enviar link
+            <button className="w-full rounded-lg bg-wine py-3 font-semibold text-white">
+              Enviar link para nova senha
             </button>
           </form>
         )}
         <p className="mt-6 text-center text-sm">
           <Link href="/login" className="text-wine underline">
-            Voltar ao login
+            Voltar para o login
           </Link>
         </p>
       </div>

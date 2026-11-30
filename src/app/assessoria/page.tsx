@@ -43,7 +43,7 @@ export default function AssessoriaPage() {
 
   const add = () => {
     if (!form.names.trim()) {
-      flash("Coloque o nome do casal.");
+      flash("Escreva o nome do casal.");
       return;
     }
     const c: PlannerCouple = { id: newId("c"), names: form.names.trim(), date: form.date, city: form.city, guests: form.guests, tasksOpen: 0, hired: [], demo: false };
@@ -56,7 +56,7 @@ export default function AssessoriaPage() {
   return (
     <MarketShell role="assessoria">
       {node}
-      <PageTitle kicker="Assessoria" title="Todos os seus casamentos, num painel." sub="Tarefas, fornecedores e Dia D de cada casal. Grátis para assessoria." />
+      <PageTitle title="Painel da assessoria" sub="Tarefas, fornecedores e roteiro do dia de cada casal que você atende. É grátis para assessorias." />
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[.9fr_1.1fr]">
         <div className="space-y-3">
           {couples
@@ -76,13 +76,13 @@ export default function AssessoriaPage() {
                     <span className="text-xs text-wine/50">{c.date || "sem data"}</span>
                   </div>
                   <p className="mt-1 text-xs text-wine/60">
-                    {c.city} · {c.guests} convidados · {c.tasksOpen} tarefas abertas · faltam {missing} dos 4 principais
+                    {c.city}, {c.guests} convidados. {c.tasksOpen} tarefas abertas e {missing} dos 4 fornecedores principais por contratar.
                   </p>
                 </button>
               );
             })}
           <Card>
-            <p className="font-serif text-xl italic text-wine">Adicionar casal</p>
+            <p className="font-display text-xl text-wine">Adicionar casal</p>
             <input className={field} placeholder="Nomes do casal" value={form.names} onChange={(e) => setForm({ ...form, names: e.target.value })} />
             <div className="mt-2 grid grid-cols-3 gap-2">
               <input type="date" className={field} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
@@ -97,14 +97,14 @@ export default function AssessoriaPage() {
 
         <div className="space-y-4">
           <Card>
-            <p className="text-xs uppercase tracking-wide text-wine/50">{current.city} · {current.date || "sem data"}</p>
-            <p className="font-serif text-3xl italic text-wine">{current.names}</p>
+            <p className="text-xs text-wine/50">{current.city}, {current.date ? current.date.split("-").reverse().join("/") : "sem data"}</p>
+            <p className="font-display text-3xl text-wine">{current.names}</p>
             {current.id !== "meu" ? (
               <p className="mt-2 text-sm text-wine/60">
-                {current.demo ? "Casal de exemplo. " : ""}Na versão com servidor, o casal convida a assessoria pelo link e o painel mostra os dados dele.
+                {current.demo ? "Casal de exemplo. " : ""}Na versão completa, o casal convida a assessoria por um link e os dados dele aparecem aqui.
               </p>
             ) : (
-              <p className="mt-2 text-sm text-wine/60">Este é o casal salvo neste aparelho. A assessoria edita as tarefas; não vê PIX nem saldo.</p>
+              <p className="mt-2 text-sm text-wine/60">Este é o casal salvo neste aparelho. A assessoria pode editar as tarefas, mas não vê a chave PIX nem os valores recebidos.</p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               {CATEGORIES.map((c) => (
@@ -118,7 +118,7 @@ export default function AssessoriaPage() {
           {current.id === "meu" ? (
             <>
               <Card>
-                <p className="font-serif text-2xl italic text-wine">Tarefas do casal</p>
+                <p className="font-display text-2xl text-wine">Tarefas do casal</p>
                 <ul className="mt-2 divide-y divide-wine/10">
                   {p.tasks.map((t) => (
                     <li key={t.id} className="flex items-center gap-3 py-2 text-sm">
@@ -154,7 +154,7 @@ export default function AssessoriaPage() {
                 </div>
               </Card>
               <Card>
-                <p className="font-serif text-2xl italic text-wine">Fornecedores do casal</p>
+                <p className="font-display text-2xl text-wine">Fornecedores do casal</p>
                 <ul className="mt-2 space-y-1 text-sm">
                   {hiredThreads(m).map((t) => {
                     const v = vendorById(m, t.vendorId);
@@ -169,13 +169,13 @@ export default function AssessoriaPage() {
                 </ul>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link href="/fornecedores" className={btnLine}>
-                    Sugerir fornecedor
+                    Indicar fornecedor
                   </Link>
                   <Link href="/dia-d" className={btnLine}>
-                    Dia D
+                    Roteiro do dia
                   </Link>
                   <Link href="/planejar?porta=hoje" className={btnLine}>
-                    RSVP e mesas
+                    Convidados e mesas
                   </Link>
                 </div>
               </Card>
@@ -183,12 +183,12 @@ export default function AssessoriaPage() {
           ) : null}
 
           <Card>
-            <p className="font-serif text-2xl italic text-wine">Indicação</p>
+            <p className="font-display text-2xl text-wine">Indicação</p>
             <p className="mt-1 text-sm text-wine/70">
               Quando um casal da carteira fecha fornecedor pela plataforma, a assessoria recebe {Math.round(PLANNER_REFERRAL * 100)}% do contrato
-              (percentual em teste). Nesta demonstração: {money(referral)}.
+              (percentual em teste). Nesta demonstração, o valor é {money(referral)}.
             </p>
-            <p className="mt-2 text-xs text-wine/50">O casal vê essa indicação no contrato. Nada de comissão escondida.</p>
+            <p className="mt-2 text-xs text-wine/50">A indicação aparece no contrato que o casal assina.</p>
           </Card>
         </div>
       </div>

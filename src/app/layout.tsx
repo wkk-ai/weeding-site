@@ -2,16 +2,23 @@ import type { Metadata } from "next";
 import {
   Cinzel,
   Cormorant_Garamond,
-  Geist,
+  Figtree,
   Great_Vibes,
   Libre_Baskerville,
   Outfit,
+  Young_Serif,
 } from "next/font/google";
 import "./globals.css";
 
-const geist = Geist({
-  variable: "--font-geist-sans",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
+});
+
+const youngSerif = Young_Serif({
+  variable: "--font-young-serif",
+  subsets: ["latin"],
+  weight: "400",
 });
 
 const cormorant = Cormorant_Garamond({
@@ -48,11 +55,11 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   title: {
-    default: "NossoCasamento — Site de casamento simples e barato",
+    default: "NossoCasamento: site, planejamento e fornecedores do casamento",
     template: "%s | NossoCasamento",
   },
   description:
-    "Crie seu site de casamento em 5 minutos. Templates lindos, RSVP, lista de presentes com taxa a partir de 1,99%.",
+    "Site do casamento com confirmação de presença e lista de presentes por PIX, plano com os próximos passos e fornecedores com preço.",
 };
 
 export const viewport = {
@@ -65,7 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${geist.variable} ${cormorant.variable} ${greatVibes.variable} ${cinzel.variable} ${baskerville.variable} ${outfit.variable} h-full antialiased`}
+      className={`${figtree.variable} ${youngSerif.variable} ${cormorant.variable} ${greatVibes.variable} ${cinzel.variable} ${baskerville.variable} ${outfit.variable} h-full antialiased`}
     >
       <body className="min-h-full">{children}</body>
     </html>

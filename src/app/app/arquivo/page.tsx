@@ -32,22 +32,22 @@ export default function ArquivoPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="font-serif text-3xl font-bold text-wine">Arquivo permanente</h1>
+      <h1 className="font-display text-3xl text-wine">Arquivo permanente</h1>
       <p className="mt-2 text-wine/70">
-        Baixe uma cópia de tudo (textos, lista, RSVPs). O arquivo eterno no ar custa R$
+        Baixem uma cópia de tudo: textos, lista de presentes e confirmações de presença. Para manter o site no ar sem prazo de validade, o valor é R$
         {ARCHIVE_PRICE.toFixed(2).replace(".", ",")}.
       </p>
       <button
         onClick={download}
-        className="mt-6 rounded-full border border-wine/20 px-5 py-2 font-semibold text-wine"
+        className="mt-6 rounded-lg border border-wine/20 px-5 py-2 font-semibold text-wine"
       >
-        Baixar cópia agora (grátis)
+        Baixar cópia grátis
       </button>
       {done ? (
-        <p className="mt-8 text-sage">Arquivo vitalício marcado neste site-demo.</p>
+        <p className="mt-8 text-sage">Arquivo permanente ativado (demonstração, nada foi cobrado).</p>
       ) : showPix ? (
         <div className="mt-8">
-          <p className="text-sm text-wine/70">PIX demo — R$ {(ARCHIVE_PRICE_CENTS / 100).toFixed(2)}</p>
+          <p className="text-sm text-wine/70">PIX de demonstração: R$ {(ARCHIVE_PRICE_CENTS / 100).toFixed(2)}</p>
           <PixQr code={DEMO_PIX_CODE} />
           <button
             className="mt-4 text-sm underline text-wine"
@@ -59,7 +59,7 @@ export default function ArquivoPage() {
       ) : (
         <button
           onClick={() => setShowPix(true)}
-          className="mt-4 ml-3 rounded-full bg-wine px-5 py-2 font-semibold text-white"
+          className="mt-4 ml-3 rounded-lg bg-wine px-5 py-2 font-semibold text-white"
         >
           Manter o site no ar para sempre
         </button>

@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen bg-cream">
       <aside className="hidden w-64 shrink-0 border-r border-wine/10 bg-white md:block">
         <div className="border-b border-wine/10 p-6">
-          <p className="font-serif text-lg font-bold text-wine">
+          <p className="font-display text-lg text-wine">
             {coupleDisplayName(tenant.partner1_name, tenant.partner2_name)}
           </p>
           <p className="mt-1 text-sm text-wine/60">{formatDate(tenant.wedding_date)}</p>
@@ -51,7 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </nav>
         <div className="border-t border-wine/10 p-4">
           <Link href="/app/preview" className="mb-2 block text-sm font-medium text-wine hover:underline">
-            Ver prévia
+            Ver prévia do site
           </Link>
           {tenant.published ? (
             <Link
@@ -70,7 +70,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
       <main className="flex-1 overflow-auto pb-20 md:pb-0">
         <div className="border-b border-wine/10 bg-white px-6 py-4 md:hidden">
-          <p className="font-serif font-bold text-wine">
+          <p className="font-display text-wine">
             {coupleDisplayName(tenant.partner1_name, tenant.partner2_name)}
           </p>
         </div>

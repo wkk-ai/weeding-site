@@ -9,24 +9,40 @@
 }
 
 @theme inline {
-  --color-cream: #faf7f4;
-  --color-cream-dark: #f3ede6;
-  --color-wine: #5c3d4a;
-  --color-wine-light: #8b5a6b;
-  --color-rose: #c49a8a;
-  --color-sage: #5c8b5c;
+  /* Marca NossoCasamento: verde eucalipto e rosé bem-casado.
+     Os nomes antigos (cream, wine, rose) ficam para não quebrar as classes já usadas. */
+  --color-cream: #eef3ef;
+  --color-cream-dark: #e1e9e3;
+  --color-wine: #24332c;
+  --color-wine-light: #3f5d4f;
+  --color-rose: #f0cfc2;
+  --color-sage: #3f7a55;
+  --color-accent: #f0cfc2;
+  --color-accent-ink: #8e4a3f;
   --font-serif: var(--font-cormorant), "Palatino Linotype", serif;
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display: var(--font-young-serif), Georgia, serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
 }
 
 body {
-  background: var(--color-cream);
-  color: #2d2a26;
+  background: #ffffff;
+  color: var(--color-wine);
   font-family: var(--font-sans);
 }
 
 .font-serif {
   font-family: var(--font-serif);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-wine-light);
+  outline-offset: 2px;
 }
 
 .font-script {

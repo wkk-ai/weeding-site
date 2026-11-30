@@ -28,13 +28,13 @@ export function PublishButton({
     <button
       onClick={toggle}
       disabled={loading}
-      className={`rounded-full px-5 py-2.5 text-sm font-semibold ${
+      className={`rounded-lg px-5 py-2.5 text-sm font-semibold ${
         published
           ? "border border-wine/20 text-wine hover:bg-white"
           : "bg-wine text-white hover:bg-wine-light"
       } disabled:opacity-50`}
     >
-      {loading ? "..." : published ? "Despublicar" : "Publicar site"}
+      {loading ? "Aguarde…" : published ? "Tirar o site do ar" : "Publicar site"}
     </button>
   );
 }

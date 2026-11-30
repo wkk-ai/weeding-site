@@ -52,7 +52,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "classic",
     name: "Papel",
-    description: "Convite em papel, cerimônia clássica.",
+    description: "Parece um convite de papel, para cerimônia clássica.",
     defaultColor: "#7a3e48",
     fontClass: "font-papel",
     preview: "/photos/altar.jpg",
@@ -75,7 +75,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "garden",
     name: "Costa",
-    description: "Praia, sal, luz de fim de tarde.",
+    description: "Para casamento na praia ou ao ar livre, com luz de fim de tarde.",
     defaultColor: "#c4a574",
     fontClass: "font-costa",
     preview: "/photos/jardim.jpg",
@@ -104,7 +104,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "minimal",
     name: "Noite",
-    description: "Preto, ouro, festa à noite.",
+    description: "Fundo preto e detalhes dourados, para festa à noite.",
     defaultColor: "#c9a962",
     fontClass: "font-noite",
     preview: "/photos/beijo.jpg",
@@ -134,7 +134,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "editorial",
     name: "Revista",
-    description: "Capa de revista. Tipo enorme. Vocês no centro.",
+    description: "Parece capa de revista, com letras grandes e a foto de vocês no centro.",
     defaultColor: "#1c1917",
     fontClass: "font-serif",
     preview: "/photos/ensaio.jpg",
@@ -162,7 +162,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "filme",
     name: "Filme",
-    description: "Cinema de verão. Faixa preta, beijo na tela.",
+    description: "Faixas pretas como em tela de cinema, com a foto em destaque.",
     defaultColor: "#d4a574",
     fontClass: "font-outfit",
     preview: "/photos/risos.jpg",
@@ -190,7 +190,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "bosque",
     name: "Bosque",
-    description: "Verde, folha, casamento no campo.",
+    description: "Tons de verde, para casamento no campo.",
     defaultColor: "#4a6b4a",
     fontClass: "font-serif",
     preview: "/photos/flores.jpg",
@@ -218,7 +218,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "praia",
     name: "Areia",
-    description: "Areia clara, vento, pés na água.",
+    description: "Cores claras de areia, para casamento pé na areia.",
     defaultColor: "#c4a07a",
     fontClass: "font-costa",
     preview: "/photos/festa.jpg",
@@ -246,7 +246,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "serra",
     name: "Serra",
-    description: "Madeira, montanha, lareira acesa.",
+    description: "Tons de madeira, para casamento na serra.",
     defaultColor: "#6b4a3a",
     fontClass: "font-baskerville",
     preview: "/photos/mesa.jpg",
@@ -274,7 +274,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "vintage",
     name: "Retrato",
-    description: "Sépia, álbum da vovó, carta antiga.",
+    description: "Tons de sépia, com cara de álbum antigo.",
     defaultColor: "#8b5a3c",
     fontClass: "font-papel",
     preview: "/photos/casal.jpg",
@@ -302,7 +302,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "moderno",
     name: "Linha",
-    description: "Branco, ar, letra limpa.",
+    description: "Fundo branco e letras simples.",
     defaultColor: "#292524",
     fontClass: "font-outfit",
     preview: "/photos/noiva.jpg",
@@ -330,7 +330,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "tropical",
     name: "Tropicália",
-    description: "Coral, palmeira, festa quente.",
+    description: "Coral e verde, para festa no calor.",
     defaultColor: "#c45c4a",
     fontClass: "font-costa",
     preview: "/photos/buque.jpg",
@@ -358,7 +358,7 @@ export const THEMES: ThemeSpec[] = [
   {
     id: "capela",
     name: "Capela",
-    description: "Altar, cinzel, silêncio sagrado.",
+    description: "Sóbrio e clássico, para cerimônia religiosa.",
     defaultColor: "#9a7b4f",
     fontClass: "font-cinzel",
     preview: "/photos/altar.jpg",

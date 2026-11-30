@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Meu casamento",
+  title: "O que falta",
   description: "O que falta contratar, pagar e responder.",
 };
 

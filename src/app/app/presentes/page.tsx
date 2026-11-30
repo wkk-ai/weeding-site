@@ -85,10 +85,10 @@ export default function GiftsManagePage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="font-serif text-3xl font-bold text-wine">Lista de presentes</h1>
-      <p className="mt-1 text-wine/70">Adicione presentes em dinheiro para seus convidados</p>
+      <h1 className="font-display text-3xl text-wine">Lista de presentes</h1>
+      <p className="mt-1 text-wine/70">Cadastrem os presentes. O convidado paga pelo PIX e o valor cai na conta de vocês.</p>
 
-      <form onSubmit={addGift} className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
+      <form onSubmit={addGift} className="mt-8 rounded-xl border border-wine/12 bg-white p-6">
         <h2 className="font-semibold text-wine">Novo presente</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <input
@@ -120,7 +120,7 @@ export default function GiftsManagePage() {
         </div>
         <button
           type="submit"
-          className="mt-4 flex items-center gap-2 rounded-full bg-wine px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-4 flex items-center gap-2 rounded-lg bg-wine px-5 py-2.5 text-sm font-semibold text-white"
         >
           <Plus className="h-4 w-4" />
           Adicionar
@@ -129,9 +129,9 @@ export default function GiftsManagePage() {
 
       <div className="mt-8 space-y-3">
         {loading ? (
-          <p className="text-wine/60">Carregando...</p>
+          <p className="text-wine/60">Carregando…</p>
         ) : gifts.length === 0 ? (
-          <p className="text-wine/60">Nenhum presente cadastrado.</p>
+          <p className="text-wine/60">Nenhum presente cadastrado ainda. Comecem pela lua de mel ou por um item da casa.</p>
         ) : (
           gifts.map((g) => (
             <div
@@ -146,8 +146,7 @@ export default function GiftsManagePage() {
                 <div>
                   <p className="font-semibold text-wine">{g.title}</p>
                   <p className="text-sm text-wine/60">
-                    {formatCurrency(g.price_cents)} ·{" "}
-                    {formatCurrency(g.funded_cents)} recebido
+                    {formatCurrency(g.funded_cents)} recebidos de {formatCurrency(g.price_cents)}
                   </p>
                 </div>
               </div>

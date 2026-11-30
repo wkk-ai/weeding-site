@@ -13,7 +13,7 @@ export default function DemoThanksPage() {
           className="mx-auto h-40 w-40 rounded-full object-cover"
         />
       )}
-      <h1 className="mt-8 font-serif text-4xl font-bold text-wine">
+      <h1 className="mt-8 font-display text-4xl text-wine">
         Obrigado, de {coupleDisplayName(demoTenant.partner1_name, demoTenant.partner2_name)}
       </h1>
       <p className="mx-auto mt-4 max-w-lg text-wine/80">{demoContent.thankYouMessage}</p>

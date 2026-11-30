@@ -16,8 +16,8 @@ import {
 const nav = [
   { href: "/app", icon: LayoutDashboard, label: "Hoje" },
   { href: "/app/editor", icon: Edit3, label: "Site" },
-  { href: "/app/convidados", icon: Users, label: "Gente" },
-  { href: "/app/presentes", icon: Gift, label: "Grana" },
+  { href: "/app/convidados", icon: Users, label: "Convidados" },
+  { href: "/app/presentes", icon: Gift, label: "Presentes" },
   { href: "/planejar?porta=hoje", icon: Wallet, label: "Mais" },
 ];
 

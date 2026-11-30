@@ -29,47 +29,47 @@ export default async function FinanceiroPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="font-serif text-3xl font-bold text-wine">Financeiro</h1>
-      <p className="mt-1 text-wine/70">Acompanhe presentes recebidos e taxas</p>
+      <h1 className="font-display text-3xl text-wine">Financeiro</h1>
+      <p className="mt-1 text-wine/70">Presentes recebidos e taxas cobradas.</p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-wine/12 bg-white p-6">
           <p className="text-sm text-wine/60">Total recebido (líquido)</p>
-          <p className="mt-2 font-serif text-3xl font-bold text-sage">
+          <p className="mt-2 font-display text-3xl text-sage">
             {formatCurrency(totalReceived)}
           </p>
         </div>
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-wine/12 bg-white p-6">
           <p className="text-sm text-wine/60">Taxas da plataforma</p>
-          <p className="mt-2 font-serif text-3xl font-bold text-wine">
+          <p className="mt-2 font-display text-3xl text-wine">
             {formatCurrency(totalFees)}
           </p>
         </div>
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-wine/12 bg-white p-6">
           <p className="text-sm text-wine/60">Sua taxa atual</p>
-          <p className="mt-2 font-serif text-3xl font-bold text-wine-light">
+          <p className="mt-2 font-display text-3xl text-wine-light">
             {plan.giftFeePercent}%
           </p>
         </div>
       </div>
 
-      <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
+      <section className="mt-8 rounded-xl border border-wine/12 bg-white p-6">
         <h2 className="font-semibold text-wine">Chave PIX para saque</h2>
         <p className="mt-2 text-sm text-wine/70">
           {tenant!.pix_key
             ? `PIX cadastrado: ${tenant!.pix_key}`
-            : "Cadastre sua chave PIX para receber os presentes."}
+            : "Cadastrem a chave PIX que vai receber o dinheiro dos presentes."}
         </p>
         <form action="/api/tenant/pix" method="post" className="mt-4 flex gap-3">
           <input
             name="pix_key"
-            placeholder="Sua chave PIX (e-mail, CPF ou telefone)"
+            placeholder="Chave PIX (e-mail, CPF ou telefone)"
             defaultValue={tenant!.pix_key ?? ""}
             className="flex-1 rounded-lg border border-wine/20 px-4 py-2"
           />
           <button
             type="submit"
-            className="rounded-full bg-wine px-5 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-wine px-5 py-2 text-sm font-semibold text-white"
           >
             Salvar
           </button>
@@ -79,7 +79,7 @@ export default async function FinanceiroPage() {
       <section className="mt-8">
         <h2 className="font-semibold text-wine">Presentes e recados</h2>
         {(!transactions || transactions.length === 0) && (
-          <p className="mt-4 text-wine/60">Nenhuma transação ainda.</p>
+          <p className="mt-4 text-wine/60">Nenhum presente recebido ainda.</p>
         )}
         <div className="mt-4 space-y-2">
           {transactions?.map((t) => (
@@ -90,11 +90,10 @@ export default async function FinanceiroPage() {
               <div>
                 <p className="font-medium text-wine">{t.guest_name}</p>
                 <p className="text-xs text-wine/50">
-                  {new Date(t.created_at).toLocaleDateString("pt-BR")} ·{" "}
-                  {t.payment_method.toUpperCase()} · {t.status}
+                  {new Date(t.created_at).toLocaleDateString("pt-BR")}, {t.payment_method.toUpperCase()}, {t.status}
                 </p>
                 {t.message && (
-                  <p className="mt-1 text-sm italic text-wine/70">“{t.message}”</p>
+                  <p className="mt-1 text-sm text-wine/70">“{t.message}”</p>
                 )}
               </div>
               <p className="font-semibold text-sage">

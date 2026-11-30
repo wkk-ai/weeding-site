@@ -9,10 +9,10 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-wine/10 bg-cream/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-wine/10 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-        <Link href="/" className="flex items-center gap-2 font-serif text-xl font-bold text-wine">
-          <Heart className="h-5 w-5 fill-wine-light text-wine-light" />
+        <Link href="/" className="flex items-center gap-2 font-display text-xl text-wine">
+          <Heart className="h-5 w-5 fill-accent text-accent-ink" />
           NossoCasamento
         </Link>
         <nav className="hidden items-center gap-8 text-sm font-medium text-wine/80 md:flex">
@@ -20,7 +20,7 @@ export function SiteHeader() {
           <Link href="/planejar" className="hover:text-wine">Planejar</Link>
           <Link href="/fornecedores" className="hover:text-wine">Fornecedores</Link>
           <Link href="/criar" className="hover:text-wine">Montar o site</Link>
-          <Link href="/demo" className="hover:text-wine">Ver um casamento</Link>
+          <Link href="/demo" className="hover:text-wine">Ver um exemplo</Link>
           <Link href="#precos" className="hover:text-wine">Preços</Link>
           <a href={INSTAGRAM_URL} className="hover:text-wine" target="_blank" rel="noreferrer">Instagram</a>
         </nav>
@@ -30,7 +30,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/signup"
-            className="rounded-full bg-wine px-5 py-2 text-sm font-semibold text-white hover:bg-wine-light"
+            className="rounded-lg bg-wine px-4 py-2 text-sm font-semibold text-white hover:bg-wine-light"
           >
             Criar site grátis
           </Link>
@@ -50,7 +50,7 @@ export function SiteHeader() {
           <Link href="/fornecedores" className="block text-wine" onClick={() => setOpen(false)}>Fornecedores</Link>
           <Link href="/painel-fornecedor" className="block text-wine" onClick={() => setOpen(false)}>Sou fornecedor</Link>
           <Link href="/criar" className="block text-wine" onClick={() => setOpen(false)}>Montar o site</Link>
-          <Link href="/demo" className="block text-wine" onClick={() => setOpen(false)}>Ver um casamento</Link>
+          <Link href="/demo" className="block text-wine" onClick={() => setOpen(false)}>Ver um exemplo</Link>
           <Link href="#precos" className="block text-wine" onClick={() => setOpen(false)}>Preços</Link>
           <Link href="/contato" className="block text-wine" onClick={() => setOpen(false)}>WhatsApp</Link>
           <Link href="/login" className="block text-wine" onClick={() => setOpen(false)}>Entrar</Link>
@@ -72,40 +72,33 @@ export function PricingCards() {
       {Object.values(PLANS).map((plan) => (
         <div
           key={plan.id}
-          className={`rounded-2xl border bg-white p-6 shadow-sm ${
-            plan.id === "essential" ? "border-wine ring-2 ring-wine/20" : "border-wine/10"
-          }`}
+          className={`rounded-lg border p-6 ${plan.id === "essential" ? "border-wine bg-cream" : "border-wine/15 bg-white"}`}
         >
-          {plan.id === "essential" && (
-            <span className="mb-3 inline-block rounded-full bg-rose/30 px-3 py-1 text-xs font-semibold text-wine">
-              Mais popular
-            </span>
-          )}
-          <h3 className="font-serif text-2xl font-bold text-wine">{plan.name}</h3>
-          <p className="mt-2 font-serif text-4xl font-bold text-wine-light">
+          <h3 className="font-display text-2xl text-wine">{plan.name}</h3>
+          <p className="mt-2 font-display text-4xl text-wine">
             {plan.price === 0 ? "R$0" : `R$${plan.price}`}
             {plan.price > 0 && (
-              <span className="text-base font-normal text-wine/60"> único</span>
+              <span className="font-sans text-base text-wine/60"> pagamento único</span>
             )}
           </p>
-          <p className="mt-1 text-sm text-wine/60">Taxa lista: {plan.giftFeePercent}%</p>
-          <ul className="mt-6 space-y-2 text-sm text-wine/80">
-            <li>✓ Até {plan.maxGuests} convidados RSVP</li>
-            <li>✓ Até {plan.maxPhotos} fotos</li>
-            <li>✓ {plan.hostingMonths} meses de hospedagem</li>
+          <p className="mt-1 text-sm text-wine/70">Taxa sobre presentes: {plan.giftFeePercent.toLocaleString("pt-BR")}%</p>
+          <ul className="mt-6 list-disc space-y-2 pl-4 text-sm text-wine/80">
+            <li>Até {plan.maxGuests} convidados na confirmação de presença</li>
+            <li>Até {plan.maxPhotos} fotos</li>
+            <li>Site no ar por {plan.hostingMonths} meses</li>
             {plan.branding ? (
-              <li>○ Com marca NossoCasamento</li>
+              <li>Com a marca NossoCasamento no rodapé</li>
             ) : (
-              <li>✓ Sem marca da plataforma</li>
+              <li>Sem a nossa marca</li>
             )}
-            {plan.passwordProtection && <li>✓ Site com senha</li>}
-            {plan.customDomain && <li>✓ Domínio .com.br</li>}
+            {plan.passwordProtection && <li>Site com senha</li>}
+            {plan.customDomain && <li>Endereço próprio .com.br</li>}
           </ul>
           <Link
             href="/signup"
-            className="mt-6 block rounded-full bg-wine py-3 text-center text-sm font-semibold text-white"
+            className="mt-6 block rounded-lg bg-wine py-3 text-center text-sm font-semibold text-white"
           >
-            Começar
+            {plan.price === 0 ? "Começar grátis" : `Escolher o ${plan.name}`}
           </Link>
         </div>
       ))}

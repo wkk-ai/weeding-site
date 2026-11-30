@@ -67,15 +67,15 @@ export default async function AppDashboardPage() {
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-serif text-3xl font-bold text-wine">
+          <h1 className="font-display text-3xl text-wine">
             {coupleDisplayName(tenant!.partner1_name, tenant!.partner2_name)}
           </h1>
-          <p className="mt-1 text-wine/70">O site de vocês, num só lugar</p>
+          <p className="mt-1 text-wine/70">Site, convidados e presentes do casamento.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link
             href="/app/preview"
-            className="rounded-full border border-wine/20 px-5 py-2.5 text-sm font-semibold text-wine"
+            className="rounded-lg border border-wine/20 px-5 py-2.5 text-sm font-semibold text-wine"
           >
             Prévia
           </Link>
@@ -84,7 +84,7 @@ export default async function AppDashboardPage() {
             <Link
               href={`/s/${tenant!.slug}`}
               target="_blank"
-              className="flex items-center gap-2 rounded-full border border-wine/20 px-5 py-2.5 text-sm font-semibold text-wine"
+              className="flex items-center gap-2 rounded-lg border border-wine/20 px-5 py-2.5 text-sm font-semibold text-wine"
             >
               <ExternalLink className="h-4 w-4" />
               Ver site
@@ -94,26 +94,26 @@ export default async function AppDashboardPage() {
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-sm text-wine/60">RSVPs confirmados</p>
-          <p className="mt-2 font-serif text-3xl font-bold text-wine">
+        <div className="rounded-xl border border-wine/12 bg-white p-6">
+          <p className="text-sm text-wine/60">Presenças confirmadas</p>
+          <p className="mt-2 font-display text-3xl text-wine">
             {confirmedCount ?? 0}
             <span className="text-lg font-normal text-wine/50"> / {guestCount ?? 0}</span>
           </p>
         </div>
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-wine/12 bg-white p-6">
           <p className="text-sm text-wine/60">Presentes recebidos</p>
-          <p className="mt-2 font-serif text-3xl font-bold text-wine">
+          <p className="mt-2 font-display text-3xl text-wine">
             {formatCurrency(totalFunded)}
           </p>
         </div>
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-wine/12 bg-white p-6">
           <p className="text-sm text-wine/60">Taxa da lista</p>
-          <p className="mt-2 font-serif text-3xl font-bold text-sage">{plan.giftFeePercent}%</p>
+          <p className="mt-2 font-display text-3xl text-sage">{plan.giftFeePercent}%</p>
         </div>
       </div>
 
-      <div className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
+      <div className="mt-8 rounded-xl border border-wine/12 bg-white p-6">
         <h2 className="font-semibold text-wine">Antes de publicar</h2>
         <ul className="mt-4 space-y-2 text-sm">
           {checks.map((c) => (
@@ -124,7 +124,7 @@ export default async function AppDashboardPage() {
         </ul>
         {!ready && (
           <p className="mt-3 text-xs text-wine/50">
-            Você ainda pode publicar, mas o site fica mais bonito com foto, local e PIX.
+            Dá para publicar assim, mas o site fica mais completo com foto, local e chave PIX.
           </p>
         )}
       </div>

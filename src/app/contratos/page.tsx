@@ -44,12 +44,12 @@ function Contratos() {
   return (
     <MarketShell role="casal">
       {node}
-      <PageTitle kicker="Contratos" title="Pedidos, propostas e parcelas." sub="Tudo que vocês combinaram com cada fornecedor, num lugar só." />
+      <PageTitle title="Contratos" sub="Os pedidos de orçamento, as propostas e as parcelas de cada fornecedor." />
       {!threads.length ? (
         <Card className="mt-6">
-          <p className="text-wine/70">Nenhum pedido ainda.</p>
+          <p className="text-wine/70">Vocês ainda não pediram nenhum orçamento. Os pedidos aparecem aqui assim que forem enviados.</p>
           <Link href="/fornecedores" className={`mt-3 inline-block ${btnGold}`}>
-            Achar fornecedores
+            Ver fornecedores
           </Link>
         </Card>
       ) : (
@@ -69,7 +69,7 @@ function Contratos() {
                   <div className="mt-2">
                     <Steps t={t} />
                   </div>
-                  {t.status === "recusado" ? <p className="mt-1 text-xs text-wine/50">Encerrado</p> : null}
+                  {t.status === "recusado" ? <p className="mt-1 text-xs text-wine/60">Conversa encerrada</p> : null}
                 </button>
               );
             })}
@@ -117,13 +117,13 @@ function ThreadView({
     update(t, {
       status: "contrato",
       contract: { installments: buildInstallments(t.proposal.total, t.proposal.depositPct, t.proposal.installments, t.date) },
-      messages: [...t.messages, { from: "sistema", text: "Proposta aceita. Contrato gerado para assinatura.", at: nowIso() }],
+      messages: [...t.messages, { from: "sistema", text: "Proposta aceita. O contrato está pronto para assinatura.", at: nowIso() }],
     });
-    flash("Contrato gerado. Assinem e esperem o fornecedor assinar.");
+    flash("Contrato pronto. Depois que vocês assinarem, o fornecedor assina.");
   };
 
   const refuse = () => {
-    update(t, { status: "recusado", messages: [...t.messages, { from: "sistema", text: "O casal encerrou a conversa.", at: nowIso() }] });
+    update(t, { status: "recusado", messages: [...t.messages, { from: "sistema", text: "O casal recusou a proposta.", at: nowIso() }] });
   };
 
   const sign = () => {
@@ -131,19 +131,19 @@ function ThreadView({
     const c = { ...t.contract, signedCouple: signName.trim() };
     if (c.signedVendor) c.signedAt = nowIso();
     update(t, { contract: c, messages: [...t.messages, { from: "sistema", text: `Contrato assinado por ${signName.trim()}.`, at: nowIso() }] });
-    flash(c.signedVendor ? "Contrato fechado pelos dois lados." : "Assinado. Falta o fornecedor.");
+    flash(c.signedVendor ? "Contrato assinado pelos dois lados." : "Contrato assinado. Falta a assinatura do fornecedor.");
   };
 
   const pay = (n: number) => {
     if (!t.contract) return;
     const installments = t.contract.installments.map((i) => (i.n === n ? { ...i, paid: true, paidAt: nowIso(), method } : i));
     update(t, { contract: { ...t.contract, installments } });
-    flash("Pagamento registrado (demonstração).");
+    flash("Parcela paga (demonstração, nada foi cobrado).");
   };
 
   const sendReview = () => {
     if (!review.text.trim()) {
-      flash("Escreva uma frase sobre o serviço.");
+      flash("Escrevam pelo menos uma frase sobre o serviço.");
       return;
     }
     const r: Review = {
@@ -155,7 +155,7 @@ function ThreadView({
       verified: true,
     };
     update(t, { reviewed: true }, { reviewsAdded: { ...m.reviewsAdded, [v.id]: [r, ...(m.reviewsAdded[v.id] ?? [])] } });
-    flash("Avaliação publicada como contratação verificada.");
+    flash("Avaliação publicada.");
   };
 
   return (
@@ -164,11 +164,11 @@ function ThreadView({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs text-wine/50">{categoryOf(v.category).label}</p>
-            <Link href={`/fornecedores/perfil?id=${v.id}`} className="font-serif text-2xl italic text-wine underline">
+            <Link href={`/fornecedores/perfil?id=${v.id}`} className="font-display text-2xl text-wine underline">
               {v.name}
             </Link>
             <p className="text-sm text-wine/60">
-              {t.guests} convidados · {t.date || "data a definir"}
+              {t.guests} convidados, {t.date ? t.date.split("-").reverse().join("/") : "data a definir"}
             </p>
           </div>
           <Stars value={v.reviews.length ? v.reviews.reduce((s, r) => s + r.stars, 0) / v.reviews.length : 0} />
@@ -181,10 +181,10 @@ function ThreadView({
       {t.status === "pedido" ? (
         <Card>
           <p className="text-sm text-wine/70">
-            Esperando a proposta. {v.name} costuma responder em ~{v.responseHours}h.
+            Aguardando a proposta. {v.name} costuma responder em {v.responseHours}h.
           </p>
           <p className="mt-2 text-xs text-wine/50">
-            Na demonstração, vocês mesmos podem responder como o fornecedor:{" "}
+            Nesta demonstração, vocês podem responder no lugar do fornecedor:{" "}
             <Link href={`/painel-fornecedor?v=${v.id}&t=${t.id}`} className="font-semibold text-wine underline">
               abrir o painel do fornecedor
             </Link>
@@ -194,17 +194,17 @@ function ThreadView({
       ) : null}
 
       {t.proposal && (t.status === "proposta" || t.status === "visita") ? (
-        <Card className="border border-[#c4a574]/50">
-          <p className="text-xs uppercase tracking-wide text-wine/50">Proposta</p>
-          <p className="font-serif text-3xl text-wine">{money(t.proposal.total)}</p>
+        <Card className="border border-accent-ink/50">
+          <p className="text-sm font-semibold text-wine">Proposta</p>
+          <p className="font-display text-3xl text-wine">{money(t.proposal.total)}</p>
           <p className="text-sm text-wine/70">
-            {pkg?.name ?? "Pacote personalizado"} · sinal {Math.round(t.proposal.depositPct * 100)}% + {t.proposal.installments} parcela(s) · válida até{" "}
-            {t.proposal.validUntil}
+            {pkg?.name ?? "Pacote personalizado"}. Sinal de {Math.round(t.proposal.depositPct * 100)}% e mais {t.proposal.installments} parcela(s). Vale até{" "}
+            {t.proposal.validUntil.split("-").reverse().join("/")}.
           </p>
           {t.proposal.note ? <p className="mt-2 text-sm text-wine/80">{t.proposal.note}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={accept} className={btnGold}>
-              Aceitar e gerar contrato
+              Aceitar proposta
             </button>
             {t.status === "proposta" ? (
               <button
@@ -217,11 +217,11 @@ function ThreadView({
                 }
                 className={btnLine}
               >
-                Pedir visita
+                Pedir visita ou degustação
               </button>
             ) : null}
             <button type="button" onClick={refuse} className={btnLine}>
-              Não, obrigado
+              Recusar proposta
             </button>
           </div>
         </Card>
@@ -229,7 +229,7 @@ function ThreadView({
 
       {t.status === "contrato" && t.contract ? (
         <Card>
-          <p className="text-xs uppercase tracking-wide text-wine/50">Contrato</p>
+          <p className="text-sm font-semibold text-wine">Contrato</p>
           <div className="mt-2 max-h-56 space-y-2 overflow-auto rounded-xl bg-cream p-4 text-xs text-wine/80">
             {contractText(t, v, plan).map((line) => (
               <p key={line}>{line}</p>
@@ -245,9 +245,9 @@ function ThreadView({
                 <strong className="text-sage">assinado</strong>
               ) : (
                 <span className="text-wine/60">
-                  pendente ·{" "}
+                  pendente.{" "}
                   <Link href={`/painel-fornecedor?v=${v.id}&t=${t.id}`} className="underline">
-                    assinar como fornecedor (demo)
+                    Assinar como fornecedor (demonstração)
                   </Link>
                 </span>
               )}
@@ -260,7 +260,7 @@ function ThreadView({
                 <input className={field} value={signName} onChange={(e) => setSignName(e.target.value)} />
               </label>
               <button type="button" onClick={sign} disabled={!signName.trim()} className={btnWine}>
-                Assinar
+                Assinar contrato
               </button>
             </div>
           ) : null}
@@ -270,12 +270,12 @@ function ThreadView({
       {t.contract ? (
         <Card>
           <div className="flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wide text-wine/50">Parcelas</p>
+            <p className="text-sm font-semibold text-wine">Parcelas</p>
             <p className="text-sm text-wine/70">
-              {money(paid)} de {money(total)}
+              {money(paid)} pagos de {money(total)}
             </p>
           </div>
-          {!signed(t) ? <p className="mt-2 text-sm text-wine/60">O pagamento abre quando os dois lados assinarem.</p> : null}
+          {!signed(t) ? <p className="mt-2 text-sm text-wine/60">O pagamento fica disponível depois que os dois lados assinarem.</p> : null}
           <label className="mt-3 block text-xs text-wine/60">
             Pagar com
             <select value={method} onChange={(e) => setMethod(e.target.value as PayMethod)} className={field}>
@@ -292,8 +292,8 @@ function ThreadView({
                 <div>
                   <strong className="text-wine">{i.n === 0 ? "Sinal" : `Parcela ${i.n}`}</strong>
                   <p className="text-xs text-wine/50">
-                    vence {i.due}
-                    {!i.paid ? ` · taxa do meio de pagamento ${money2(payFee(method, i.amount))}` : ""}
+                    Vence em {i.due.split("-").reverse().join("/")}.
+                    {!i.paid ? ` Taxa do meio de pagamento: ${money2(payFee(method, i.amount))}.` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -302,7 +302,7 @@ function ThreadView({
                     <span className="text-xs font-semibold text-sage">pago</span>
                   ) : (
                     <button type="button" onClick={() => pay(i.n)} disabled={!signed(t)} className={btnGold}>
-                      Pagar
+                      Pagar parcela
                     </button>
                   )}
                 </div>
@@ -310,15 +310,14 @@ function ThreadView({
             ))}
           </ul>
           <p className="mt-2 text-xs text-wine/50">
-            O dinheiro vai direto para a conta do fornecedor pelo split. A plataforma fica com {Math.round(COMMISSION * 100)}% de comissão, paga pelo
-            fornecedor. A taxa do meio de pagamento aparece separada (referência: tabela pública do Asaas).
+            O dinheiro vai direto para a conta do fornecedor. A plataforma cobra {Math.round(COMMISSION * 100)}% de comissão do fornecedor, não de vocês. A taxa do Pix, boleto ou cartão aparece separada e segue a tabela pública do Asaas.
           </p>
         </Card>
       ) : null}
 
       {allPaid && !t.reviewed ? (
         <Card>
-          <p className="font-serif text-2xl italic text-wine">Como foi?</p>
+          <p className="font-display text-2xl text-wine">Como foi o serviço?</p>
           <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-wine/60 md:grid-cols-5">
             {(
               [
@@ -348,7 +347,7 @@ function ThreadView({
           <textarea
             className={field}
             rows={3}
-            placeholder="Conte em uma ou duas frases"
+            placeholder="Contem em uma ou duas frases como foi"
             value={review.text}
             onChange={(e) => setReview({ ...review, text: e.target.value })}
           />
@@ -359,7 +358,7 @@ function ThreadView({
       ) : null}
 
       <Card>
-        <p className="text-xs uppercase tracking-wide text-wine/50">Conversa</p>
+        <p className="text-sm font-semibold text-wine">Conversa</p>
         <div className="mt-3 max-h-72 space-y-2 overflow-auto">
           {t.messages.map((msg, i) => (
             <div
@@ -369,7 +368,7 @@ function ThreadView({
                   ? "ml-auto bg-wine text-white"
                   : msg.from === "fornecedor"
                     ? "bg-cream text-wine"
-                    : "mx-auto bg-[#f8efe0] text-center text-xs text-wine/70"
+                    : "mx-auto bg-cream text-center text-xs text-wine/70"
               }`}
             >
               {msg.text}
@@ -380,7 +379,7 @@ function ThreadView({
           <div className="mt-3 flex gap-2">
             <input
               className="flex-1 rounded-full border border-wine/15 px-4 py-2.5 text-sm"
-              placeholder="Escrever"
+              placeholder="Escrever mensagem"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && say()}

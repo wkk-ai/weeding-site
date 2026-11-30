@@ -55,7 +55,7 @@ export default function CadastroPage() {
   const save = () => {
     setTried(true);
     if (bad) {
-      flash("Faltam campos. Os marcados em vinho.");
+      flash("Preencham os campos destacados.");
       return;
     }
     const id = newId("meu");
@@ -94,14 +94,12 @@ export default function CadastroPage() {
   return (
     <MarketShell role="fornecedor">
       {node}
-      <PageTitle
-        kicker="Cadastro de fornecedor"
-        title="Vitrine grátis em 15 minutos."
-        sub="Você só paga comissão quando fechar um contrato pela plataforma. Nesta demonstração, o cadastro fica salvo só neste aparelho."
+      <PageTitle title="Criar vitrine de fornecedor"
+        sub="A vitrine é grátis. A comissão só é cobrada quando um contrato é fechado pela plataforma. Nesta demonstração, o cadastro fica salvo só neste aparelho."
       />
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <p className="font-serif text-2xl italic text-wine">Empresa</p>
+          <p className="font-display text-2xl text-wine">Empresa</p>
           <label className="mt-3 block text-xs text-wine/60">
             Nome na vitrine
             <input className={cls(errors.name)} value={f.name} onChange={(e) => set({ name: e.target.value })} />
@@ -109,7 +107,7 @@ export default function CadastroPage() {
           <label className="mt-3 block text-xs text-wine/60">
             CNPJ ou MEI
             <input inputMode="numeric" className={cls(errors.cnpj)} placeholder="00.000.000/0000-00" value={f.cnpj} onChange={(e) => set({ cnpj: e.target.value })} />
-            {tried && errors.cnpj ? <span className="mt-1 block text-wine">CNPJ inválido (confira os dígitos).</span> : null}
+            {tried && errors.cnpj ? <span className="mt-1 block text-wine">Este CNPJ não é válido. Confira os números.</span> : null}
           </label>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <label className="text-xs text-wine/60">
@@ -139,22 +137,22 @@ export default function CadastroPage() {
           </label>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <label className="text-xs text-wine/60">
-              Convidados mín.
+              Mínimo de convidados
               <input type="number" className={field} value={f.capacityMin} onChange={(e) => set({ capacityMin: Number(e.target.value) || 0 })} />
             </label>
             <label className="text-xs text-wine/60">
-              Convidados máx.
+              Máximo de convidados
               <input type="number" className={field} value={f.capacityMax} onChange={(e) => set({ capacityMax: Number(e.target.value) || 0 })} />
             </label>
           </div>
           <label className="mt-3 block text-xs text-wine/60">
-            Sobre (2 linhas)
+            Sobre a empresa (até duas linhas)
             <textarea className={field} rows={2} value={f.about} onChange={(e) => set({ about: e.target.value })} />
           </label>
         </Card>
         <div className="space-y-6">
           <Card>
-            <p className="font-serif text-2xl italic text-wine">Primeiro pacote com preço</p>
+            <p className="font-display text-2xl text-wine">Primeiro pacote com preço</p>
             <label className="mt-3 block text-xs text-wine/60">
               Nome do pacote
               <input className={cls(errors.pkg && !f.pkgName.trim())} value={f.pkgName} onChange={(e) => set({ pkgName: e.target.value })} />
@@ -173,17 +171,17 @@ export default function CadastroPage() {
                 <input type="number" className={cls(errors.pkg && f.pkgPrice <= 0)} value={f.pkgPrice || ""} onChange={(e) => set({ pkgPrice: Number(e.target.value) || 0 })} />
               </label>
             </div>
-            <p className="mt-2 text-xs text-wine/50">Mais pacotes e adicionais depois, no painel.</p>
+            <p className="mt-2 text-xs text-wine/50">Outros pacotes e adicionais podem ser cadastrados depois, no painel.</p>
           </Card>
           <Card>
-            <p className="font-serif text-2xl italic text-wine">Portfólio e selo</p>
+            <p className="font-display text-2xl text-wine">Portfólio e verificação</p>
             <label className="mt-3 block text-xs text-wine/60">
               Instagram
               <input className={field} placeholder="@seuperfil" value={f.instagram} onChange={(e) => set({ instagram: e.target.value })} />
             </label>
-            <p className="mt-1 text-xs text-wine/50">Importar fotos do Instagram precisa da conexão oficial com a Meta no servidor (em breve).</p>
+            <p className="mt-1 text-xs text-wine/50">A importação de fotos do Instagram ainda não está disponível.</p>
             <label className="mt-3 block text-xs text-wine/60">
-              3 casamentos recentes com contato do casal (para o selo verificado)
+              Três casamentos recentes, com o contato de cada casal, para receber o selo de verificado
               <textarea className={field} rows={3} value={f.refs} onChange={(e) => set({ refs: e.target.value })} />
             </label>
           </Card>

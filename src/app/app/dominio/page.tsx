@@ -40,24 +40,24 @@ export default function DominioPage() {
         updated_at: new Date().toISOString(),
       })
       .eq("id", tenant.id);
-    setMsg("Salvo. No DNS, aponte o CNAME para cname.vercel-dns.com");
+    setMsg("Domínio salvo. Agora, no painel onde vocês compraram o domínio, apontem o CNAME para cname.vercel-dns.com.");
   }
 
-  if (!tenant) return <p>Carregando...</p>;
+  if (!tenant) return <p>Carregando…</p>;
   const plan = PLANS[tenant.plan as PlanId];
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="font-serif text-3xl font-bold text-wine">Domínio e senha</h1>
-      <div className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
+      <h1 className="font-display text-3xl text-wine">Domínio e senha</h1>
+      <div className="mt-8 rounded-xl border border-wine/12 bg-white p-6">
         <h2 className="font-semibold text-wine">Endereço atual</h2>
         <p className="mt-3 rounded-lg bg-cream px-4 py-3 font-mono text-wine">
           https://{tenant.slug}.{appDomain}
         </p>
       </div>
-      <div className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+      <div className="mt-6 rounded-xl border border-wine/12 bg-white p-6">
         <h2 className="font-semibold text-wine">Senha para convidados</h2>
-        <p className="mt-1 text-sm text-wine/70">Deixe vazio para o site ficar aberto.</p>
+        <p className="mt-1 text-sm text-wine/70">Deixem em branco para qualquer pessoa com o link abrir o site.</p>
         <input
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -65,7 +65,7 @@ export default function DominioPage() {
         />
       </div>
       {plan.customDomain ? (
-        <div className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+        <div className="mt-6 rounded-xl border border-wine/12 bg-white p-6">
           <h2 className="font-semibold text-wine">Domínio próprio</h2>
           <input
             value={custom}
@@ -74,15 +74,15 @@ export default function DominioPage() {
             className="mt-3 w-full rounded-lg border border-wine/20 px-4 py-2"
           />
           <p className="mt-2 text-xs text-wine/60">
-            Compre no Registro.br ou Hostinger. CNAME para cname.vercel-dns.com.
+            O domínio pode ser comprado no Registro.br ou na Hostinger. Depois, apontem o CNAME para cname.vercel-dns.com.
           </p>
         </div>
       ) : (
         <p className="mt-6 text-sm text-wine/70">
-          Domínio .com.br entra no plano Completo.
+          O domínio próprio .com.br faz parte do plano Completo.
         </p>
       )}
-      <button onClick={save} className="mt-6 rounded-full bg-wine px-6 py-2 font-semibold text-white">
+      <button onClick={save} className="mt-6 rounded-lg bg-wine px-6 py-2 font-semibold text-white">
         Salvar
       </button>
       {msg && <p className="mt-3 text-sm text-sage">{msg}</p>}

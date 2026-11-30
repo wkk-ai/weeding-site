@@ -41,7 +41,7 @@ function Perfil() {
       <MarketShell role="casal">
         <p className="pt-10 text-wine/70">Fornecedor não encontrado.</p>
         <Link href="/fornecedores" className="mt-4 inline-block font-semibold text-wine underline">
-          Voltar à busca
+          Voltar para a busca
         </Link>
       </MarketShell>
     );
@@ -58,7 +58,7 @@ function Perfil() {
 
   const send = () => {
     if (!isFree(v, date)) {
-      flash("Esta data está ocupada para este fornecedor.");
+      flash("Este fornecedor já tem compromisso nesta data. Escolham outra data ou outro fornecedor.");
       return;
     }
     const pkg = v.packages.find((p) => p.id === pkgId);
@@ -88,45 +88,45 @@ function Perfil() {
     <MarketShell role="casal">
       {node}
       <Link href="/fornecedores" className="mt-4 inline-block text-sm text-wine/70 underline">
-        ← Busca
+        Voltar para a busca
       </Link>
       <div className="mt-3 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_.8fr]">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset(v.photo)} alt="" className="h-64 w-full rounded-2xl object-cover md:h-80" />
-          <p className="mt-4 text-xs uppercase tracking-[0.2em] text-wine/50">
-            {cat.label} · {v.district}, {cityOf(v.city).label}
+          <img src={asset(v.photo)} alt="" className="h-64 w-full rounded-xl object-cover md:h-80" />
+          <p className="mt-4 text-xs text-wine/50">
+            {cat.label} em {v.district}, {cityOf(v.city).label}
           </p>
-          <h1 className="mt-1 flex items-center gap-2 font-serif text-4xl italic text-wine">
+          <h1 className="mt-1 flex items-center gap-2 font-display text-4xl text-wine">
             {v.name}
             {v.verified ? <BadgeCheck className="h-6 w-6 text-sage" aria-label="Verificado" /> : null}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-4">
             <Stars value={stars} count={v.reviews.length} />
             <span className="inline-flex items-center gap-1 text-sm text-wine/60">
-              <Clock className="h-4 w-4" /> responde em ~{v.responseHours}h · {Math.round(v.responseRate * 100)}% dos pedidos
+              <Clock className="h-4 w-4" /> costuma responder em {v.responseHours}h e responde {Math.round(v.responseRate * 100)}% dos pedidos
             </span>
           </div>
           <p className="mt-3 text-wine/80">{v.about}</p>
 
-          <h2 className="mt-8 font-serif text-2xl italic text-wine">Pacotes e preços</h2>
-          <p className="text-sm text-wine/60">Totais calculados para {guests} convidados.</p>
+          <h2 className="mt-8 font-display text-2xl text-wine">Pacotes e preços</h2>
+          <p className="text-sm text-wine/60">Os totais já consideram {guests} convidados. Escolham um pacote para mandar junto com o pedido.</p>
           <div className="mt-3 space-y-3">
             {v.packages.map((p) => {
               const fits = pkgFits(p, guests);
               return (
                 <label
                   key={p.id}
-                  className={`block cursor-pointer rounded-2xl border bg-white p-4 shadow-sm ${pkgId === p.id ? "border-wine ring-2 ring-wine/20" : "border-transparent"} ${fits ? "" : "opacity-60"}`}
+                  className={`block cursor-pointer rounded-xl border bg-white p-4 ${pkgId === p.id ? "border-wine ring-2 ring-wine/15" : "border-wine/12"} ${fits ? "" : "opacity-60"}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <input type="radio" name="pkg" className="mr-2" checked={pkgId === p.id} onChange={() => setPkgId(p.id)} />
                       <strong className="text-wine">{p.name}</strong>
-                      <p className="mt-1 text-sm text-wine/60">{p.includes.join(" · ")}</p>
+                      <p className="mt-1 text-sm text-wine/60">Inclui: {p.includes.join(", ")}.</p>
                       {!fits ? (
                         <p className="mt-1 text-xs text-wine">
-                          Serve de {p.minGuests ?? 0} a {p.maxGuests ?? "∞"} convidados
+                          Atende de {p.minGuests ?? 0} a {p.maxGuests ?? "qualquer número de"} convidados
                         </p>
                       ) : null}
                     </div>
@@ -134,7 +134,7 @@ function Perfil() {
                       <p className="text-xs text-wine/50">
                         {money(p.price)} {unitLabel(p)}
                       </p>
-                      <p className="font-serif text-xl text-wine">{money(pkgTotal(p, guests))}</p>
+                      <p className="font-display text-xl text-wine">{money(pkgTotal(p, guests))}</p>
                     </div>
                   </div>
                 </label>
@@ -145,7 +145,7 @@ function Perfil() {
             ) : null}
           </div>
 
-          <h2 className="mt-8 font-serif text-2xl italic text-wine">Avaliações de quem contratou</h2>
+          <h2 className="mt-8 font-display text-2xl text-wine">Avaliações de quem contratou</h2>
           {v.reviews.length ? (
             <>
               <div className="mt-3 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
@@ -155,9 +155,9 @@ function Perfil() {
                   ["Custo-benefício", crit("value")],
                   ["Atendimento", crit("service")],
                 ].map(([k, val]) => (
-                  <div key={k as string} className="rounded-xl bg-white p-3 shadow-sm">
+                  <div key={k as string} className="rounded-lg bg-cream p-3">
                     <p className="text-xs text-wine/50">{k}</p>
-                    <p className="font-serif text-xl text-wine">{(val as number).toFixed(1)}</p>
+                    <p className="font-display text-xl text-wine">{(val as number).toFixed(1)}</p>
                   </div>
                 ))}
               </div>
@@ -170,7 +170,7 @@ function Perfil() {
                     </div>
                     <p className="mt-1 text-sm text-wine/80">{r.text}</p>
                     <p className="mt-1 text-xs text-wine/50">
-                      {r.date} · {r.verified ? "contratação verificada" : "avaliação de exemplo"}
+                      {r.date.split("-").reverse().join("/")}, {r.verified ? "contratou pela plataforma" : "avaliação de exemplo"}
                     </p>
                     {r.reply ? <p className="mt-2 rounded-xl bg-cream p-3 text-sm text-wine/70">Resposta: {r.reply}</p> : null}
                   </Card>
@@ -178,13 +178,13 @@ function Perfil() {
               </div>
             </>
           ) : (
-            <p className="mt-2 text-sm text-wine/60">Ainda sem avaliações. Só conta avaliação de quem contratou pela plataforma.</p>
+            <p className="mt-2 text-sm text-wine/60">Ainda sem avaliações. Só quem contrata pela plataforma pode avaliar.</p>
           )}
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <Card>
-            <h2 className="font-serif text-2xl italic text-wine">Pedir orçamento</h2>
+            <h2 className="font-display text-2xl text-wine">Pedir orçamento</h2>
             {existing ? (
               <div className="mt-3">
                 <p className="text-sm text-wine/70">Vocês já falaram com este fornecedor.</p>
@@ -194,12 +194,12 @@ function Perfil() {
               </div>
             ) : (
               <>
-                <p className="mt-1 text-sm text-wine/60">Seus dados já vão juntos. Sem preencher de novo.</p>
+                <p className="mt-1 text-sm text-wine/60">Data, cidade e número de convidados já vão preenchidos.</p>
                 <label className="mt-3 block text-xs text-wine/60">
                   Data
                   <input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} />
                 </label>
-                {!isFree(v, date) ? <p className="mt-1 text-xs text-wine">Ocupado nesta data.</p> : null}
+                {!isFree(v, date) ? <p className="mt-1 text-xs text-accent-ink">Este fornecedor já tem compromisso nesta data.</p> : null}
                 <label className="mt-3 block text-xs text-wine/60">
                   Convidados
                   <input
@@ -212,22 +212,22 @@ function Perfil() {
                 </label>
                 <label className="mt-3 block text-xs text-wine/60">
                   Estilo (opcional)
-                  <input className={field} placeholder="ex.: jardim, fim de tarde" value={style} onChange={(e) => setStyle(e.target.value)} />
+                  <input className={field} placeholder="Exemplo: ao ar livre, fim de tarde" value={style} onChange={(e) => setStyle(e.target.value)} />
                 </label>
                 <label className="mt-3 block text-xs text-wine/60">
                   Mensagem (opcional)
                   <textarea className={field} rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} />
                 </label>
                 {budget ? (
-                  <p className="mt-3 rounded-xl bg-[#f8efe0] p-3 text-xs text-wine/80">
-                    Orçamento de {cat.label.toLowerCase()} no seu plano: {money(budget)}.
+                  <p className="mt-3 rounded-xl bg-cream p-3 text-xs text-wine/80">
+                    No orçamento de vocês, {cat.label.toLowerCase()} tem {money(budget)} previstos.
                   </p>
                 ) : null}
                 <button type="button" onClick={send} className={`mt-4 w-full ${btnGold}`}>
-                  Enviar pedido
+                  Pedir orçamento
                 </button>
                 <p className="mt-2 text-xs text-wine/50">
-                  Seu telefone só vai para o fornecedor se vocês aceitarem a conversa.
+                  O telefone de vocês só é passado ao fornecedor se vocês aceitarem a proposta.
                 </p>
               </>
             )}
@@ -239,7 +239,7 @@ function Perfil() {
               }}
               className={`mt-3 w-full ${btnLine}`}
             >
-              {m.favorites.includes(v.id) ? "Salvo" : "Salvar"}
+              {m.favorites.includes(v.id) ? "Salvo nos favoritos" : "Salvar nos favoritos"}
             </button>
           </Card>
         </aside>

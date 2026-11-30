@@ -22,7 +22,7 @@ export default function DiaDPage() {
   const team = hiredThreads(m).map((t) => ({ t, v: vendorById(m, t.vendorId) })).filter((x) => x.v);
   const names = plan.p1 && plan.p2 ? `${plan.p1} & ${plan.p2}` : "o casamento";
 
-  const shareText = [`Cronograma de ${names} · ${plan.date}`, ...items.map((i) => `${i.time} ${i.what} (${i.who})`)].join("\n");
+  const shareText = [`Horários do casamento de ${names}, ${plan.date.split("-").reverse().join("/")}`, ...items.map((i) => `${i.time} ${i.what} (${i.who})`)].join("\n");
 
   const toggleItem = (idx: number) => {
     const target = items[idx];
@@ -32,11 +32,11 @@ export default function DiaDPage() {
   return (
     <MarketShell role="casal">
       {node}
-      <PageTitle kicker={`Dia D · ${plan.date || "data a definir"}`} title="Hora por hora, com todo mundo no mesmo papel." />
+      <PageTitle title="Dia do casamento" sub={`Horários, equipe e chegada dos convidados${plan.date ? ` para ${plan.date.split("-").reverse().join("/")}` : ""}.`} />
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <Card>
-            <p className="font-serif text-2xl italic text-wine">Cronograma</p>
+            <p className="font-display text-2xl text-wine">Horários</p>
             <ul className="mt-2 divide-y divide-wine/10">
               {items.map((i, idx) => (
                 <li key={`${i.time}-${i.what}`} className="flex items-center gap-3 py-2.5 text-sm">
@@ -56,8 +56,8 @@ export default function DiaDPage() {
             </ul>
             <div className="mt-3 grid grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
               <input type="time" className="rounded-xl border border-wine/15 px-2 py-2 text-sm" value={row.time} onChange={(e) => setRow({ ...row, time: e.target.value })} />
-              <input className="rounded-xl border border-wine/15 px-3 py-2 text-sm" placeholder="O quê" value={row.what} onChange={(e) => setRow({ ...row, what: e.target.value })} />
-              <input className="rounded-xl border border-wine/15 px-3 py-2 text-sm" placeholder="Quem" value={row.who} onChange={(e) => setRow({ ...row, who: e.target.value })} />
+              <input className="rounded-xl border border-wine/15 px-3 py-2 text-sm" placeholder="O que acontece" value={row.what} onChange={(e) => setRow({ ...row, what: e.target.value })} />
+              <input className="rounded-xl border border-wine/15 px-3 py-2 text-sm" placeholder="Responsável" value={row.who} onChange={(e) => setRow({ ...row, who: e.target.value })} />
               <button
                 type="button"
                 onClick={() => {
@@ -71,12 +71,12 @@ export default function DiaDPage() {
               </button>
             </div>
             <a href={whatsappShareUrl(shareText)} target="_blank" rel="noreferrer" className={`mt-4 inline-block ${btnGold}`}>
-              Mandar no WhatsApp da equipe
+              Mandar horários no WhatsApp
             </a>
           </Card>
 
           <Card>
-            <p className="font-serif text-2xl italic text-wine">Equipe do dia</p>
+            <p className="font-display text-2xl text-wine">Fornecedores contratados</p>
             {team.length ? (
               <ul className="mt-2 divide-y divide-wine/10 text-sm">
                 {team.map(({ t, v }) => (
@@ -93,9 +93,9 @@ export default function DiaDPage() {
               </ul>
             ) : (
               <p className="mt-2 text-sm text-wine/60">
-                Fornecedores com contrato assinado aparecem aqui.{" "}
+                Os fornecedores com contrato assinado aparecem aqui.{" "}
                 <Link href="/fornecedores" className="underline">
-                  Contratar
+                  Ver fornecedores
                 </Link>
               </p>
             )}
@@ -104,12 +104,12 @@ export default function DiaDPage() {
 
         <Card>
           <div className="flex items-baseline justify-between">
-            <p className="font-serif text-2xl italic text-wine">Check-in</p>
+            <p className="font-display text-2xl text-wine">Chegada dos convidados</p>
             <p className="text-sm text-wine/70">
-              {arrived} de {heads} chegaram
+              {arrived} de {heads} já chegaram
             </p>
           </div>
-          <p className="mt-1 text-sm text-wine/60">Recepção marca quem chegou. Toque no nome.</p>
+          <p className="mt-1 text-sm text-wine/60">Quem estiver na recepção toca no nome de cada convidado que chegar.</p>
           <input className="mt-3 w-full rounded-full border border-wine/15 px-4 py-2.5 text-sm" placeholder="Buscar convidado" value={q} onChange={(e) => setQ(e.target.value)} />
           <ul className="mt-3 max-h-96 divide-y divide-wine/10 overflow-auto">
             {shown.map((g) => {
@@ -120,33 +120,33 @@ export default function DiaDPage() {
                     type="button"
                     onClick={() => {
                       persist({ ...m, checkins: inside ? m.checkins.filter((x) => x !== g.id) : [...m.checkins, g.id] });
-                      if (!inside) flash(`${g.name} chegou${g.table ? ` · mesa ${g.table}` : ""}.`);
+                      if (!inside) flash(`${g.name} chegou${g.table ? `. Mesa ${g.table}` : ""}.`);
                     }}
                     className="flex w-full items-center justify-between py-3 text-left text-sm"
                   >
                     <span>
                       <strong className={inside ? "text-sage" : "text-wine"}>{g.name}</strong>
                       <span className="block text-xs text-wine/50">
-                        {Math.max(1, g.partySize)} pessoa(s){g.table ? ` · mesa ${g.table}` : ""}
-                        {g.meal ? ` · ${g.meal}` : ""}
+                        {Math.max(1, g.partySize)} pessoa(s){g.table ? `, mesa ${g.table}` : ""}
+                        {g.meal ? `, ${g.meal}` : ""}
                       </span>
                     </span>
-                    <span className={`rounded-full px-3 py-1 text-xs ${inside ? "bg-sage text-white" : "bg-cream text-wine/60"}`}>{inside ? "chegou" : "marcar"}</span>
+                    <span className={`rounded-full px-3 py-1 text-xs ${inside ? "bg-sage text-white" : "bg-cream text-wine/60"}`}>{inside ? "chegou" : "marcar chegada"}</span>
                   </button>
                 </li>
               );
             })}
             {!confirmed.length ? (
               <li className="py-3 text-sm text-wine/60">
-                Ninguém confirmado ainda.{" "}
+                Nenhum convidado confirmou presença ainda.{" "}
                 <Link href="/planejar?porta=hoje" className="underline">
-                  Abrir convidados
+                  Ver convidados
                 </Link>
               </li>
             ) : null}
           </ul>
           <button type="button" onClick={() => persist({ ...m, checkins: [] })} className={`mt-3 ${btnLine}`}>
-            Zerar check-in
+            Limpar chegadas
           </button>
         </Card>
       </div>
