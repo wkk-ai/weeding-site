@@ -70,7 +70,7 @@ function Busca() {
       return;
     }
     if (m.compare.length >= 3) {
-      flash("Compare até 3. Tire um antes.");
+      flash("Dá para comparar até 3 fornecedores. Tirem um da comparação antes de incluir outro.");
       return;
     }
     persist({ ...m, compare: [...m.compare, id] });
@@ -85,14 +85,13 @@ function Busca() {
     <MarketShell role="casal">
       {node}
       <div className="pt-6">
-        <p className="text-xs uppercase tracking-[0.2em] text-wine/50">Fornecedores</p>
-        <h1 className="mt-1 font-serif text-4xl italic text-wine">Preço de verdade, para {guests} convidados.</h1>
+        <h1 className="font-display text-4xl text-wine">Fornecedores para {guests} convidados</h1>
         <p className="mt-2 max-w-2xl text-wine/70">
-          O valor de cada cartão já é a conta para o seu casamento. Quem mostra o preço completo aparece primeiro.
+          O valor de cada fornecedor já está calculado para o número de convidados de vocês. Quem mostra o preço completo aparece primeiro na lista.
         </p>
       </div>
 
-      <section className="mt-5 grid grid-cols-1 gap-3 rounded-2xl bg-white p-4 shadow-sm md:grid-cols-5">
+      <section className="mt-5 grid grid-cols-1 gap-3 rounded-xl bg-cream p-4 md:grid-cols-5">
         <label className="text-xs text-wine/60">
           Cidade
           <select
@@ -106,7 +105,7 @@ function Busca() {
             {CITIES.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label}
-                {c.phase === 4 ? " · em breve" : ""}
+                {c.phase === 4 ? " (em breve)" : ""}
               </option>
             ))}
           </select>
@@ -131,7 +130,7 @@ function Busca() {
           />
         </label>
         <label className="text-xs text-wine/60">
-          Até (R$)
+          Valor máximo (R$)
           <input
             type="number"
             min={0}
@@ -149,7 +148,7 @@ function Busca() {
             onChange={(e) => setSort(e.target.value as Sort)}
             className="mt-1 w-full rounded-xl border border-wine/15 bg-white px-3 py-2.5 text-sm text-wine"
           >
-            <option value="relevancia">Desempenho</option>
+            <option value="relevancia">Mais bem avaliados e rápidos</option>
             <option value="preco">Menor preço</option>
             <option value="avaliacao">Melhor avaliação</option>
             <option value="resposta">Resposta mais rápida</option>
@@ -158,11 +157,11 @@ function Busca() {
         <div className="flex flex-wrap gap-4 text-sm text-wine/80 md:col-span-5">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} />
-            Só quem está livre na data
+            Mostrar só quem tem a data livre
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={onlyPrice} onChange={(e) => setOnlyPrice(e.target.checked)} />
-            Só preço completo
+            Mostrar só quem tem preço completo
           </label>
         </div>
       </section>
@@ -173,7 +172,7 @@ function Busca() {
             key={c.id}
             type="button"
             onClick={() => setCat(c.id)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm ${cat === c.id ? "bg-wine font-semibold text-white" : "bg-white text-wine/80 shadow-sm"}`}
+            className={`shrink-0 rounded-lg px-4 py-2 text-sm ${cat === c.id ? "bg-wine font-semibold text-white" : "border border-wine/15 bg-white text-wine/80"}`}
           >
             {c.label}
           </button>
@@ -181,20 +180,20 @@ function Busca() {
       </div>
 
       {cityInfo.phase === 4 ? (
-        <div className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
-          <p className="font-serif text-2xl italic text-wine">{cityInfo.label} ainda não abriu.</p>
+        <div className="mt-6 rounded-xl bg-cream p-6">
+          <p className="font-display text-2xl text-wine">{cityInfo.label} ainda não está disponível.</p>
           <p className="mt-2 text-sm text-wine/70">
-            Abrimos uma cidade por vez para ter fornecedores com preço antes de chamar casais. Entre na lista e avisamos.
+            Abrimos uma cidade de cada vez, depois de reunir fornecedores com preço. Deixem o contato e avisamos quando abrir.
           </p>
           <button type="button" onClick={joinWaitlist} className={`mt-4 ${btnGold}`}>
-            Quero ser avisado
+            Avisar quando abrir
           </button>
         </div>
       ) : (
         <>
           <p className="mt-4 text-sm text-wine/60">
             {list.length} {list.length === 1 ? "fornecedor" : "fornecedores"} em {cityInfo.label}
-            {cityInfo.phase === 3 ? " (cidade em lançamento)" : ""}
+            {cityInfo.phase === 3 ? " (cidade em fase de lançamento)" : ""}
           </p>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((v) => (
@@ -209,8 +208,8 @@ function Busca() {
             ))}
           </div>
           {!list.length ? (
-            <p className="mt-6 rounded-2xl bg-white p-6 text-wine/70 shadow-sm">
-              Ninguém com esses filtros. Tente outra data ou tire o teto de preço.
+            <p className="mt-6 rounded-xl bg-cream p-6 text-wine/70">
+              Nenhum fornecedor com esses filtros. Tentem outra data ou aumentem o valor máximo.
             </p>
           ) : null}
         </>
@@ -219,12 +218,12 @@ function Busca() {
       {compareVendors.length ? (
         <div className="fixed inset-x-0 bottom-14 z-30 px-4 md:bottom-4">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 rounded-2xl bg-wine px-4 py-3 text-white shadow-lg">
-            <span className="text-sm">{compareVendors.length} para comparar</span>
+            <span className="text-sm">{compareVendors.length} selecionados para comparar</span>
             <div className="flex gap-2">
               <button type="button" onClick={() => persist({ ...m, compare: [] })} className="rounded-full border border-white/40 px-4 py-2 text-sm">
                 Limpar
               </button>
-              <button type="button" onClick={() => setShowCompare(true)} className="rounded-full bg-[#c4a574] px-4 py-2 text-sm font-semibold text-[#2a1c18]">
+              <button type="button" onClick={() => setShowCompare(true)} className="rounded-lg bg-wine px-4 py-2 text-sm font-semibold text-white">
                 Comparar
               </button>
             </div>
@@ -254,7 +253,7 @@ function VendorCard({
 }) {
   const price = fromPrice(v, guests);
   return (
-    <article className="overflow-hidden rounded-2xl bg-white shadow-sm">
+    <article className="overflow-hidden rounded-xl border border-wine/12 bg-white">
       <Link href={`/fornecedores/perfil?id=${v.id}`} className="block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={asset(v.photo)} alt="" className="h-40 w-full object-cover" />
@@ -262,10 +261,10 @@ function VendorCard({
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs uppercase tracking-wide text-wine/50">
-              {categoryOf(v.category).label} · {v.district}
+            <p className="text-xs text-wine/50">
+              {categoryOf(v.category).label}, {v.district}
             </p>
-            <Link href={`/fornecedores/perfil?id=${v.id}`} className="font-serif text-xl text-wine">
+            <Link href={`/fornecedores/perfil?id=${v.id}`} className="font-display text-xl text-wine">
               {v.name}
             </Link>
           </div>
@@ -274,20 +273,20 @@ function VendorCard({
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <Stars value={avgStars(v)} count={v.reviews.length} />
           <span className="inline-flex items-center gap-1 text-xs text-wine/60">
-            <Clock className="h-3.5 w-3.5" /> responde em ~{v.responseHours}h
+            <Clock className="h-3.5 w-3.5" /> costuma responder em {v.responseHours}h
           </span>
         </div>
         <p className="mt-3 text-xs text-wine/50">
-          {v.pricing === "completo" ? `Para ${guests} convidados` : "A partir de"}
+          {v.pricing === "completo" ? `Total para ${guests} convidados` : "A partir de"}
         </p>
-        <p className="font-serif text-2xl text-wine">{money(price)}</p>
+        <p className="font-display text-2xl text-wine">{money(price)}</p>
         {date && !isFree(v, date) ? <p className="text-xs text-wine">Ocupado em {date}</p> : null}
         <div className="mt-3 flex gap-2">
           <Link href={`/fornecedores/perfil?id=${v.id}`} className={btnWine}>
-            Ver e pedir
+            Ver detalhes
           </Link>
           <button type="button" onClick={onCompare} className={comparing ? btnGold : btnLine}>
-            {comparing ? "Comparando" : "Comparar"}
+            {comparing ? "Tirar da comparação" : "Comparar"}
           </button>
         </div>
       </div>
@@ -299,12 +298,12 @@ function CompareSheet({ vendors, guests, date, onClose }: { vendors: Vendor[]; g
   const rows: { label: string; get: (v: Vendor) => React.ReactNode }[] = [
     { label: "Categoria", get: (v) => categoryOf(v.category).label },
     { label: `Total para ${guests}`, get: (v) => <strong>{money(fromPrice(v, guests))}</strong> },
-    { label: "Preço", get: (v) => (v.pricing === "completo" ? "Completo" : "A partir de") },
-    { label: "Livre na data", get: (v) => (isFree(v, date) ? "Sim" : "Não") },
+    { label: "Tipo de preço", get: (v) => (v.pricing === "completo" ? "Completo" : "A partir de") },
+    { label: "Data livre", get: (v) => (isFree(v, date) ? "Sim" : "Não") },
     { label: "Avaliação", get: (v) => <Stars value={avgStars(v)} count={v.reviews.length} /> },
-    { label: "Resposta", get: (v) => `~${v.responseHours}h` },
+    { label: "Tempo de resposta", get: (v) => `${v.responseHours}h` },
     { label: "Verificado", get: (v) => (v.verified ? "Sim" : "Não") },
-    { label: "Capacidade", get: (v) => (v.capacityMax >= 9999 ? "Livre" : `${v.capacityMin} a ${v.capacityMax}`) },
+    { label: "Capacidade", get: (v) => (v.capacityMax >= 9999 ? "Sem limite" : `${v.capacityMin} a ${v.capacityMax} convidados`) },
     {
       label: "Pacotes",
       get: (v) => (
@@ -321,9 +320,9 @@ function CompareSheet({ vendors, guests, date, onClose }: { vendors: Vendor[]; g
   ];
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-4xl overflow-auto rounded-t-2xl bg-cream p-5 md:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90vh] w-full max-w-4xl overflow-auto rounded-t-2xl bg-white p-5 md:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-3xl italic text-wine">Lado a lado</h2>
+          <h2 className="font-display text-3xl text-wine">Comparação</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" className="text-wine">
             <X className="h-6 w-6" />
           </button>
@@ -334,7 +333,7 @@ function CompareSheet({ vendors, guests, date, onClose }: { vendors: Vendor[]; g
               <tr>
                 <th className="w-32 p-2" />
                 {vendors.map((v) => (
-                  <th key={v.id} className="p-2 font-serif text-lg font-normal text-wine">
+                  <th key={v.id} className="p-2 font-display text-lg font-normal text-wine">
                     <Link href={`/fornecedores/perfil?id=${v.id}`} className="underline">
                       {v.name}
                     </Link>

@@ -711,7 +711,7 @@ export function payFee(method: PayMethod, amount: number) {
   return Math.round((f.fixed + amount * f.pct) * 100) / 100;
 }
 
-/* ---------- jornada ---------- */
+/* ---------- pedidos, contratos e progresso ---------- */
 
 export function newId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -849,7 +849,7 @@ export function contractText(t: Thread, v: Vendor, plan: PlanState) {
   return [
     `CONTRATO DE PRESTAÇÃO DE SERVIÇO PARA CASAMENTO (modelo de demonstração)`,
     `Contratante: ${names}. Contratado: ${v.name}.`,
-    `Serviço: ${categoryOf(v.category).label}, pacote "${pkg?.name ?? "personalizado"}", para ${t.guests} convidados em ${t.date || "data a definir"}.`,
+    `Serviço: ${categoryOf(v.category).label}, pacote "${pkg?.name ?? "personalizado"}", para ${t.guests} convidados em ${t.date ? t.date.split("-").reverse().join("/") : "data a definir"}.`,
     `Inclui: ${(pkg?.includes ?? []).join("; ") || "conforme proposta"}.`,
     `Valor total: ${money2(p?.total ?? 0)}, com sinal de ${Math.round((p?.depositPct ?? 0) * 100)}% e ${p?.installments ?? 1} parcela(s) até 15 dias antes do evento, pagas pela plataforma.`,
     `Cancelamento pelo casal: sinal não devolvido; parcelas pagas além do sinal devolvidas conforme regra acordada na proposta.`,

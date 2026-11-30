@@ -22,13 +22,13 @@ export const demoTenant: Tenant = {
 export const demoContent: SiteContent = {
   heroSubtitle: "O dia mais esperado da nossa história.",
   story:
-    "Nos conhecemos em 2019, numa festa de amigos em São Paulo. Desde então foram viagens, café da manhã preguiçoso e a certeza de que queríamos celebrar com quem a gente ama. Este site é o nosso convite — e um pedaço da nossa casa, aberto para vocês.",
+    "Nos conhecemos em 2019, numa festa de amigos em São Paulo. Desde então foram viagens, café da manhã preguiçoso e a certeza de que queríamos celebrar com quem a gente ama. Este site é o nosso convite, com tudo o que vocês precisam saber para o dia.",
   ceremony: {
     title: "Cerimônia",
     date: "2026-11-14",
     time: "16:00",
     venue: "Igreja Nossa Senhora da Paz",
-    address: "Rua das Flores, 120 — São Paulo, SP",
+    address: "Rua das Flores, 120, São Paulo, SP",
     mapsUrl: "https://maps.google.com/?q=Igreja+Nossa+Senhora+da+Paz+Sao+Paulo",
   },
   reception: {
@@ -36,12 +36,12 @@ export const demoContent: SiteContent = {
     date: "2026-11-14",
     time: "18:30",
     venue: "Espaço Jardim Encantado",
-    address: "Av. Paulista, 1000 — São Paulo, SP",
+    address: "Av. Paulista, 1000, São Paulo, SP",
     mapsUrl: "https://maps.google.com/?q=Av+Paulista+1000+Sao+Paulo",
   },
   travel:
-    "Hotéis próximos com desconto:\n• Hotel Aurora — código CASALMARIAJOAO\n• Pousada do Centro — 10 min do local",
-  dressCode: "Traje social — evite branco",
+    "Hotéis próximos com desconto:\n• Hotel Aurora: use o código CASALMARIAJOAO\n• Pousada do Centro: a 10 minutos do local",
+  dressCode: "Traje social. Por favor, evitem branco.",
   coverPhotoUrl: asset("/photos/ensaio.jpg"),
   bridePhotoUrl: asset("/photos/noiva.jpg"),
   groomPhotoUrl: asset("/photos/casal.jpg"),
@@ -65,9 +65,9 @@ export const demoContent: SiteContent = {
     { id: "t4", time: "22:00", title: "Festa", description: "Até o último forró." },
   ],
   registryMessage:
-    "A presença de vocês já é o presente. Se quiserem nos presentear, escolham uma cota — lua de mel, casa ou um jantar nosso. O valor chega via PIX, com carinho e sem constrangimento.",
+    "Ter vocês lá é o que mais importa para nós. Se quiserem nos presentear, escolham uma cota para a lua de mel, para a casa ou para um jantar nosso. O valor chega pelo PIX.",
   thankYouMessage:
-    "Obrigado por estar com a gente. Guardamos cada abraço, cada PIX e cada “sim” como parte do dia.",
+    "Obrigado por estar com a gente nesse dia. Cada abraço e cada mensagem ficaram guardados.",
   musicNote: "Pedido especial: “Onde anda você” no primeiro baile.",
 };
 

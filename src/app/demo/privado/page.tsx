@@ -9,7 +9,7 @@ export default function DemoPrivatePage() {
     <PasswordGate
       password="convite"
       storageKey="nc-demo-privado"
-      hint="Nesta demo a senha é convite"
+      hint="Neste exemplo, a senha é convite"
     >
       <WeddingSiteView
         tenant={demoTenant}

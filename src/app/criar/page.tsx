@@ -60,7 +60,7 @@ export default function CriarPage() {
   );
 
   if (!state) {
-    return <p className="p-8 text-[#8a746c]">Abrindo o montador…</p>;
+    return <p className="p-8 text-wine/60">Carregando o editor…</p>;
   }
 
   return (

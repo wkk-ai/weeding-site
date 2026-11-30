@@ -137,10 +137,10 @@ export function emptyPlan(): PlanState {
     step: 0,
     guests: [],
     tasks: [
-      { id: "venue", title: "Fechar o espaço", hint: "WhatsApp agora, não depois.", done: false },
-      { id: "quotes", title: "Pedir três orçamentos de buffet", hint: "Cola o nome. Sem vitrine.", done: false },
-      { id: "docs", title: "Documentos do rito", hint: "Muda se for civil, igreja ou os dois.", done: false },
-      { id: "site", title: "Escolher a cara do site", hint: "Quatro fotos. Uma cara.", done: false },
+      { id: "venue", title: "Fechar o espaço", hint: "As datas boas costumam ser as primeiras a ser reservadas.", done: false },
+      { id: "quotes", title: "Pedir três orçamentos de buffet", hint: "Com três propostas dá para comparar preço e o que cada uma inclui.", done: false },
+      { id: "docs", title: "Separar os documentos do casamento", hint: "A lista muda conforme o casamento for no civil, na igreja ou nos dois.", done: false },
+      { id: "site", title: "Escolher o modelo do site", hint: "Escolham uma foto e um modelo; o resto dá para ajustar depois.", done: false },
     ],
     quotes: [
       { name: "", perHead: 0 },
@@ -164,7 +164,7 @@ export function demoPlan(): PlanState {
     p2: "Thiago",
     pixReceived: 3480,
     face: "jardim",
-    tasks: base.tasks.map((t) => (t.id === "site" ? { ...t, done: true, hint: "Já feito neste aparelho." } : t)),
+    tasks: base.tasks.map((t) => (t.id === "site" ? { ...t, done: true, hint: "Feito." } : t)),
     quotes: [
       { name: "Casa Vila", perHead: 268 },
       { name: "Jardim Europa", perHead: 310 },
@@ -324,9 +324,9 @@ export function recordRsvp(input: {
 }
 
 export function docsTaskTitle(rite: Rite) {
-  if (rite === "civil") return "Documentos do cartório";
-  if (rite === "igreja") return "Documentos da igreja";
-  return "Documentos do civil e da igreja";
+  if (rite === "civil") return "Separar os documentos do cartório";
+  if (rite === "igreja") return "Separar os documentos da igreja";
+  return "Separar os documentos do cartório e da igreja";
 }
 
 export function nextAction(plan: PlanState): PlanTask {

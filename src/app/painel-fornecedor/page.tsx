@@ -71,9 +71,9 @@ function Painel() {
     <MarketShell role="fornecedor">
       {node}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <PageTitle kicker={`${categoryOf(me.category).label} · ${me.district}`} title={me.name} sub="Seu painel de vendas: pedidos, agenda, contratos e recebimentos." />
+        <PageTitle title={me.name} sub="Pedidos de orçamento, agenda, contratos e recebimentos da sua empresa." />
         <label className="text-xs text-wine/60">
-          Ver painel como (demonstração)
+          Ver o painel de outro fornecedor (demonstração)
           <select
             value={me.id}
             onChange={(e) => persist({ ...m, actingVendorId: e.target.value })}
@@ -94,11 +94,11 @@ function Painel() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm ${tab === t.id ? "bg-wine font-semibold text-white" : "bg-white text-wine/80 shadow-sm"}`}
+            className={`shrink-0 rounded-lg px-4 py-2 text-sm ${tab === t.id ? "bg-wine font-semibold text-white" : "bg-white text-wine/80 shadow-sm"}`}
           >
             {t.label}
             {t.id === "pedidos" && mine.filter((x) => x.status === "pedido").length ? (
-              <span className="ml-1 rounded-full bg-[#c4a574] px-1.5 text-[11px] text-[#2a1c18]">{mine.filter((x) => x.status === "pedido").length}</span>
+              <span className="ml-1 rounded-full bg-accent px-1.5 text-[11px] text-wine">{mine.filter((x) => x.status === "pedido").length}</span>
             ) : null}
           </button>
         ))}
@@ -134,19 +134,19 @@ function Pedidos({
   if (!mine.length) {
     return (
       <Card>
-        <p className="text-wine/70">Nenhum pedido ainda.</p>
+        <p className="text-wine/70">Nenhum pedido de orçamento ainda.</p>
         <p className="mt-2 text-sm text-wine/60">
-          Para testar, abra o lado do casal, ache <strong>{me.name}</strong> na busca e peça um orçamento.
+          Para testar, entre como casal, procure <strong>{me.name}</strong> na busca e peça um orçamento.
         </p>
         <Link href={`/fornecedores/perfil?id=${me.id}`} className={`mt-3 inline-block ${btnGold}`}>
-          Ver minha vitrine como casal
+          Ver minha vitrine como o casal vê
         </Link>
       </Card>
     );
   }
   const columns: { label: string; items: Thread[] }[] = [
-    { label: "Novos", items: mine.filter((t) => t.status === "pedido") },
-    { label: "Proposta e visita", items: mine.filter((t) => t.status === "proposta" || t.status === "visita") },
+    { label: "Novos pedidos", items: mine.filter((t) => t.status === "pedido") },
+    { label: "Proposta enviada ou visita", items: mine.filter((t) => t.status === "proposta" || t.status === "visita") },
     { label: "Contrato", items: mine.filter((t) => t.status === "contrato") },
     { label: "Encerrados", items: mine.filter((t) => t.status === "recusado") },
   ];
@@ -156,8 +156,8 @@ function Pedidos({
       <div className="space-y-5">
         {columns.map((c) => (
           <div key={c.label}>
-            <p className="text-xs uppercase tracking-wide text-wine/50">
-              {c.label} · {c.items.length}
+            <p className="text-xs text-wine/50">
+              {c.label} ({c.items.length})
             </p>
             <div className="mt-2 space-y-2">
               {c.items.map((t) => (
@@ -172,7 +172,7 @@ function Pedidos({
                     <span className="text-wine/60">{t.date || "sem data"}</span>
                   </div>
                   <p className="mt-1 text-xs text-wine/60">
-                    {t.budget ? `Orçamento da categoria ${money(t.budget)} · ` : ""}seu menor pacote {money(fromPrice(me, t.guests))}
+                    {t.budget ? `Orçamento do casal: ${money(t.budget)}. ` : ""}Seu menor pacote: {money(fromPrice(me, t.guests))}.
                   </p>
                   <div className="mt-2">
                     <Steps t={t} />
@@ -183,15 +183,15 @@ function Pedidos({
           </div>
         ))}
       </div>
-      {current ? <Responder key={current.id} me={me} t={current} updateThread={updateThread} flash={flash} /> : <Card><p className="text-wine/60">Escolha um pedido.</p></Card>}
+      {current ? <Responder key={current.id} me={me} t={current} updateThread={updateThread} flash={flash} /> : <Card><p className="text-wine/60">Escolha um pedido na lista para responder.</p></Card>}
     </div>
   );
 }
 
 const QUICK = [
-  "Oi! Obrigado pelo contato. Mando a proposta ainda hoje.",
-  "Temos a data livre. Querem marcar uma visita?",
-  "Podemos ajustar o pacote ao orçamento de vocês.",
+  "Olá! Obrigado pelo contato. Envio a proposta ainda hoje.",
+  "A data está livre. Vocês querem marcar uma visita?",
+  "Conseguimos ajustar o pacote ao orçamento de vocês.",
 ];
 
 function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; updateThread: (t: Thread, patch: Partial<Thread>) => void; flash: (s: string) => void }) {
@@ -226,28 +226,28 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
     const c = { ...t.contract, signedVendor: me.name };
     if (c.signedCouple) c.signedAt = nowIso();
     updateThread(t, { contract: c, messages: [...t.messages, { from: "sistema", text: `Contrato assinado por ${me.name}.`, at: nowIso() }] });
-    flash(c.signedCouple ? "Contrato fechado. Cobrança das parcelas ativada." : "Assinado. Falta o casal.");
+    flash(c.signedCouple ? "Contrato assinado pelos dois lados. As parcelas começam a ser cobradas." : "Contrato assinado. Falta a assinatura do casal.");
   };
 
   return (
     <div className="space-y-4">
       <Card>
-        <p className="text-xs uppercase tracking-wide text-wine/50">Pedido</p>
-        <p className="font-serif text-2xl italic text-wine">
-          {t.guests} convidados · {t.date || "sem data"}
+        <p className="text-sm font-semibold text-wine">Pedido</p>
+        <p className="font-display text-2xl text-wine">
+          {t.guests} convidados, {t.date ? t.date.split("-").reverse().join("/") : "sem data"}
         </p>
         {t.style ? <p className="text-sm text-wine/70">Estilo: {t.style}</p> : null}
         {t.budget ? (
-          <p className={`mt-2 rounded-xl p-3 text-sm ${fits === false ? "bg-[#f8efe0] text-wine" : "bg-cream text-wine/80"}`}>
-            Orçamento do casal para {categoryOf(me.category).label.toLowerCase()}: {money(t.budget)}. Sua proposta: {money(total)}
-            {fits === false ? " (acima do orçamento deles)" : ""}.
+          <p className={`mt-2 rounded-xl p-3 text-sm ${fits === false ? "bg-cream text-wine" : "bg-cream text-wine/80"}`}>
+            O casal reservou {money(t.budget)} para {categoryOf(me.category).label.toLowerCase()}. Sua proposta está em {money(total)}
+            {fits === false ? ", acima do previsto por eles" : ""}.
           </p>
         ) : null}
       </Card>
 
       {(t.status === "pedido" || t.status === "proposta" || t.status === "visita") && (
         <Card>
-          <p className="text-xs uppercase tracking-wide text-wine/50">{t.proposal ? "Atualizar proposta" : "Montar proposta"}</p>
+          <p className="text-sm font-semibold text-wine">{t.proposal ? "Atualizar proposta" : "Montar proposta"}</p>
           <label className="mt-2 block text-xs text-wine/60">
             Pacote
             <select
@@ -261,7 +261,7 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
             >
               {me.packages.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} · {money(p.price)} {unitLabel(p)}
+                  {p.name}, {money(p.price)} {unitLabel(p)}
                 </option>
               ))}
             </select>
@@ -285,8 +285,7 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
             <textarea className={field} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <p className="mt-2 text-xs text-wine/50">
-            Se fechar: você recebe {money(total * (1 - COMMISSION))} ({Math.round(COMMISSION * 100)}% de comissão = {money(total * COMMISSION)}). Sem
-            contrato, não paga nada.
+            Se o contrato for fechado, você recebe {money(total * (1 - COMMISSION))} ({Math.round(COMMISSION * 100)}% de comissão = {money(total * COMMISSION)}). Se não fechar, não paga nada.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={propose} className={btnGold}>
@@ -295,10 +294,10 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
             {t.status !== "visita" ? (
               <button
                 type="button"
-                onClick={() => updateThread(t, { status: "visita", messages: [...t.messages, { from: "fornecedor", text: "Visita/degustação: escolham um horário.", at: nowIso() }] })}
+                onClick={() => updateThread(t, { status: "visita", messages: [...t.messages, { from: "fornecedor", text: "Podemos marcar uma visita ou degustação. Qual horário fica bom para vocês?", at: nowIso() }] })}
                 className={btnLine}
               >
-                Convidar para visita
+                Convidar para visita ou degustação
               </button>
             ) : null}
             <button
@@ -306,7 +305,7 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
               onClick={() => updateThread(t, { status: "recusado", messages: [...t.messages, { from: "fornecedor", text: "Infelizmente não conseguimos atender este pedido.", at: nowIso() }] })}
               className={btnLine}
             >
-              Recusar sem custo
+              Recusar pedido
             </button>
           </div>
         </Card>
@@ -314,9 +313,9 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
 
       {t.status === "contrato" && t.contract ? (
         <Card>
-          <p className="text-xs uppercase tracking-wide text-wine/50">Contrato</p>
+          <p className="text-sm font-semibold text-wine">Contrato</p>
           <p className="text-sm text-wine/80">
-            Casal: {t.contract.signedCouple ? `assinado (${t.contract.signedCouple})` : "pendente"} · Você: {t.contract.signedVendor ? "assinado" : "pendente"}
+            Casal: {t.contract.signedCouple ? `assinado por ${t.contract.signedCouple}` : "pendente"}. Você: {t.contract.signedVendor ? "assinado" : "pendente"}.
           </p>
           {!t.contract.signedVendor ? (
             <button type="button" onClick={signVendor} className={`mt-3 ${btnWine}`}>
@@ -329,19 +328,19 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
             </p>
           ) : null}
           <Link href={`/contratos?t=${t.id}`} className="mt-2 inline-block text-xs text-wine/60 underline">
-            Ver como o casal vê (demo)
+            Ver como o casal vê (demonstração)
           </Link>
         </Card>
       ) : null}
 
       <Card>
-        <p className="text-xs uppercase tracking-wide text-wine/50">Conversa</p>
+        <p className="text-sm font-semibold text-wine">Conversa</p>
         <div className="mt-2 max-h-64 space-y-2 overflow-auto">
           {t.messages.map((msg, i) => (
             <div
               key={i}
               className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
-                msg.from === "fornecedor" ? "ml-auto bg-wine text-white" : msg.from === "casal" ? "bg-cream text-wine" : "mx-auto bg-[#f8efe0] text-center text-xs text-wine/70"
+                msg.from === "fornecedor" ? "ml-auto bg-wine text-white" : msg.from === "casal" ? "bg-cream text-wine" : "mx-auto bg-cream text-center text-xs text-wine/70"
               }`}
             >
               {msg.text}
@@ -351,14 +350,14 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
         <div className="mt-3 flex flex-wrap gap-2">
           {QUICK.map((q) => (
             <button key={q} type="button" onClick={() => say(q)} className="rounded-full bg-cream px-3 py-1.5 text-xs text-wine">
-              {q.slice(0, 34)}…
+              {q}
             </button>
           ))}
         </div>
         <div className="mt-2 flex gap-2">
           <input
             className="flex-1 rounded-full border border-wine/15 px-4 py-2.5 text-sm"
-            placeholder="Responder"
+            placeholder="Escrever resposta"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && say(text)}
@@ -379,8 +378,8 @@ function Agenda({ me, mine, editMe, flash }: { me: Vendor; mine: Thread[]; editM
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Card>
-        <p className="font-serif text-2xl italic text-wine">Datas ocupadas</p>
-        <p className="text-sm text-wine/60">Data ocupada some da busca dos casais naquela data. Contrato assinado bloqueia sozinho.</p>
+        <p className="font-display text-2xl text-wine">Datas ocupadas</p>
+        <p className="text-sm text-wine/60">Nas datas bloqueadas, sua vitrine não aparece para casais que buscam aquele dia. Quando um contrato é assinado, a data é bloqueada automaticamente.</p>
         <div className="mt-3 flex gap-2">
           <input type="date" className="flex-1 rounded-xl border border-wine/15 px-3 py-2.5" value={d} onChange={(e) => setD(e.target.value)} />
           <button
@@ -393,7 +392,7 @@ function Agenda({ me, mine, editMe, flash }: { me: Vendor; mine: Thread[]; editM
             }}
             className={btnWine}
           >
-            Bloquear
+            Bloquear data
           </button>
         </div>
         <ul className="mt-4 divide-y divide-wine/10">
@@ -401,22 +400,22 @@ function Agenda({ me, mine, editMe, flash }: { me: Vendor; mine: Thread[]; editM
             <li key={x} className="flex items-center justify-between py-2 text-sm">
               <span className="text-wine">{x}</span>
               {booked.includes(x) ? (
-                <span className="text-xs font-semibold text-sage">contrato</span>
+                <span className="text-xs font-semibold text-sage">com contrato</span>
               ) : (
                 <button type="button" onClick={() => editMe({ blockedDates: me.blockedDates.filter((y) => y !== x) })} className="text-xs text-wine/60 underline">
-                  liberar
+                  desbloquear
                 </button>
               )}
             </li>
           ))}
-          {!all.length ? <li className="py-2 text-sm text-wine/50">Agenda livre.</li> : null}
+          {!all.length ? <li className="py-2 text-sm text-wine/50">Nenhuma data bloqueada.</li> : null}
         </ul>
       </Card>
       <Card>
-        <p className="font-serif text-2xl italic text-wine">Google Agenda</p>
-        <p className="mt-1 text-sm text-wine/60">Sincronizar a agenda evita pedido em data ocupada. Precisa da conta Google conectada no servidor.</p>
+        <p className="font-display text-2xl text-wine">Google Agenda</p>
+        <p className="mt-1 text-sm text-wine/60">Com a agenda sincronizada, você não recebe pedido para dia em que já tem compromisso. Ainda não está disponível.</p>
         <button type="button" disabled className={`mt-3 ${btnLine}`}>
-          Conectar (em breve)
+          Conectar Google Agenda (em breve)
         </button>
       </Card>
     </div>
@@ -429,15 +428,15 @@ function Pacotes({ me, editMe, flash }: { me: Vendor; editMe: (p: MarketState["v
   return (
     <div className="space-y-4">
       <Card>
-        <p className="font-serif text-2xl italic text-wine">Como seu preço aparece</p>
+        <p className="font-display text-2xl text-wine">Como seu preço aparece</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {(["completo", "a_partir"] as const).map((k) => (
             <button key={k} type="button" onClick={() => editMe({ pricing: k })} className={me.pricing === k ? btnWine : btnLine}>
-              {k === "completo" ? "Preço completo" : "Só “a partir de”"}
+              {k === "completo" ? "Mostrar preço completo" : "Mostrar só o preço inicial"}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-sm text-wine/60">Preço completo aparece antes na busca. O casal vê o total já calculado para o número de convidados.</p>
+        <p className="mt-2 text-sm text-wine/60">Vitrines com preço completo aparecem antes na busca, e o casal já vê o total para o número de convidados dele.</p>
       </Card>
       {draft.map((p, i) => (
         <Card key={p.id}>
@@ -459,15 +458,15 @@ function Pacotes({ me, editMe, flash }: { me: Vendor; editMe: (p: MarketState["v
               <input type="number" className={field} value={p.price} onChange={(e) => set(i, { price: Number(e.target.value) || 0 })} />
             </label>
             <label className="text-xs text-wine/60">
-              Mín. convidados
+              Mínimo de convidados
               <input type="number" className={field} value={p.minGuests ?? ""} onChange={(e) => set(i, { minGuests: Number(e.target.value) || undefined })} />
             </label>
             <label className="text-xs text-wine/60">
-              Máx. convidados
+              Máximo de convidados
               <input type="number" className={field} value={p.maxGuests ?? ""} onChange={(e) => set(i, { maxGuests: Number(e.target.value) || undefined })} />
             </label>
             <label className="text-xs text-wine/60 md:col-span-2">
-              Inclui (separe por vírgula)
+              O que inclui (separe por vírgula)
               <input className={field} value={p.includes.join(", ")} onChange={(e) => set(i, { includes: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} />
             </label>
           </div>
@@ -488,7 +487,7 @@ function Pacotes({ me, editMe, flash }: { me: Vendor; editMe: (p: MarketState["v
           type="button"
           onClick={() => {
             editMe({ packages: draft.filter((p) => p.name.trim() && p.price > 0) });
-            flash("Pacotes salvos. A vitrine já mostra os novos preços.");
+            flash("Pacotes salvos. A vitrine já mostra os preços novos.");
           }}
           className={btnGold}
         >
@@ -508,18 +507,18 @@ function Recebimentos({ mine }: { mine: Thread[] }) {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
           ["Contratado", money(gross)],
-          ["Recebido (líquido)", money(got * (1 - COMMISSION))],
-          ["A receber (líquido)", money((gross - got) * (1 - COMMISSION))],
-          ["Comissão total", money(gross * COMMISSION)],
+          ["Recebido, já sem comissão", money(got * (1 - COMMISSION))],
+          ["A receber, já sem comissão", money((gross - got) * (1 - COMMISSION))],
+          ["Comissão da plataforma", money(gross * COMMISSION)],
         ].map(([k, val]) => (
           <Card key={k}>
             <p className="text-xs text-wine/50">{k}</p>
-            <p className="font-serif text-2xl text-wine">{val}</p>
+            <p className="font-display text-2xl text-wine">{val}</p>
           </Card>
         ))}
       </div>
       <Card>
-        <p className="font-serif text-2xl italic text-wine">Parcelas</p>
+        <p className="font-display text-2xl text-wine">Parcelas</p>
         {rows.length ? (
           <ul className="mt-3 divide-y divide-wine/10 text-sm">
             {rows
@@ -527,7 +526,7 @@ function Recebimentos({ mine }: { mine: Thread[] }) {
               .map(({ t, i }) => (
                 <li key={`${t.id}-${i.n}`} className="flex items-center justify-between gap-3 py-2">
                   <span className="text-wine/80">
-                    {t.date || "sem data"} · {i.n === 0 ? "sinal" : `parcela ${i.n}`} · vence {i.due}
+                    {i.n === 0 ? "Sinal" : `Parcela ${i.n}`} do casamento de {t.date ? t.date.split("-").reverse().join("/") : "data a definir"}, vence em {i.due.split("-").reverse().join("/")}
                   </span>
                   <span className={i.paid ? "font-semibold text-sage" : "text-wine"}>
                     {money2(i.amount * (1 - COMMISSION))} {i.paid ? "recebido" : "a receber"}
@@ -536,14 +535,14 @@ function Recebimentos({ mine }: { mine: Thread[] }) {
               ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-wine/60">Sem contratos assinados ainda.</p>
+          <p className="mt-2 text-sm text-wine/60">Nenhum contrato assinado ainda.</p>
         )}
       </Card>
       <Card>
-        <p className="font-serif text-2xl italic text-wine">Antecipar recebíveis</p>
-        <p className="mt-1 text-sm text-wine/60">Receber hoje as parcelas futuras. Depende de parceiro financeiro e análise de crédito; taxa só com o parceiro definido.</p>
+        <p className="font-display text-2xl text-wine">Antecipar recebíveis</p>
+        <p className="mt-1 text-sm text-wine/60">Receber hoje o valor das parcelas futuras. Ainda não está disponível: depende de um parceiro financeiro, e a taxa só será informada quando o parceiro estiver definido.</p>
         <Link href="/servicos#antecipar" className={`mt-3 inline-block ${btnLine}`}>
-          Entrar na lista
+          Avisar quando estiver disponível
         </Link>
       </Card>
     </div>
@@ -568,19 +567,19 @@ function Desempenho({ me, mine }: { me: Vendor; mine: Thread[] }) {
           ["Pedidos", String(mine.length)],
           ["Propostas", String(proposals)],
           ["Contratos", String(closed)],
-          ["Pedido → contrato", mine.length ? `${Math.round((closed / mine.length) * 100)}%` : "—"],
-          ["Resposta média", avg == null ? "—" : avg < 1 ? "menos de 1h" : `${avg.toFixed(1)}h`],
+          ["Pedidos que viraram contrato", mine.length ? `${Math.round((closed / mine.length) * 100)}%` : "sem dados"],
+          ["Tempo médio de resposta", avg == null ? "sem dados" : avg < 1 ? "menos de 1h" : `${avg.toFixed(1)}h`],
           ["Vendido pela plataforma", money(revenue)],
         ].map(([k, val]) => (
           <Card key={k}>
             <p className="text-xs text-wine/50">{k}</p>
-            <p className="font-serif text-2xl text-wine">{val}</p>
+            <p className="font-display text-2xl text-wine">{val}</p>
           </Card>
         ))}
       </div>
       <Card>
-        <p className="font-serif text-2xl italic text-wine">Como você sobe na busca</p>
-        <p className="mt-1 text-sm text-wine/70">Ninguém paga para ficar em primeiro. A ordem vem de:</p>
+        <p className="font-display text-2xl text-wine">Como a ordem da busca é definida</p>
+        <p className="mt-1 text-sm text-wine/70">Não é possível pagar para aparecer primeiro. A ordem depende de quatro pontos:</p>
         <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-wine/80">
           <li>Preço completo na vitrine {me.pricing === "completo" ? "✓" : "(você mostra só “a partir de”)"}</li>
           <li>Responder em até 24h {me.responseHours <= 24 ? "✓" : ""}</li>
@@ -599,8 +598,8 @@ function Pro({ me, editMe, flash }: { me: Vendor; editMe: (p: MarketState["vendo
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Card>
-        <p className="text-xs uppercase tracking-wide text-wine/50">Grátis para sempre</p>
-        <p className="font-serif text-3xl text-wine">R$ 0</p>
+        <p className="text-sm font-semibold text-wine">Plano grátis</p>
+        <p className="font-display text-3xl text-wine">R$ 0</p>
         <ul className="mt-3 space-y-1 text-sm text-wine/80">
           <li>Vitrine com preço e agenda</li>
           <li>Pedidos e propostas</li>
@@ -608,21 +607,21 @@ function Pro({ me, editMe, flash }: { me: Vendor; editMe: (p: MarketState["vendo
           <li>Comissão de {Math.round(COMMISSION * 100)}% só quando fecha</li>
         </ul>
       </Card>
-      <Card className="border border-[#c4a574]/60">
-        <p className="text-xs uppercase tracking-wide text-wine/50">Pro · preço em teste</p>
-        <p className="font-serif text-3xl text-wine">{money(PRO_PRICE)}/mês</p>
+      <Card className="border border-accent-ink/60">
+        <p className="text-sm font-semibold text-wine">Plano Pro (preço em teste)</p>
+        <p className="font-display text-3xl text-wine">{money(PRO_PRICE)}/mês</p>
         <ul className="mt-3 space-y-1 text-sm text-wine/80">
           <li>Respostas prontas ilimitadas</li>
-          <li>CRM com lembrete de follow-up</li>
+          <li>Lembretes para retomar pedidos sem resposta</li>
           <li>Modelos de contrato por categoria</li>
           <li>Relatórios de desempenho</li>
         </ul>
-        <p className="mt-2 text-xs text-wine/50">Pro não compra posição na busca.</p>
+        <p className="mt-2 text-xs text-wine/60">O Pro não muda a posição na busca.</p>
         <button
           type="button"
           onClick={() => {
             editMe({ pro: !me.pro });
-            flash(me.pro ? "Voltou para o plano grátis." : "Pro ativado (demonstração, sem cobrança).");
+            flash(me.pro ? "Plano grátis ativado." : "Plano Pro ativado (demonstração, nada foi cobrado).");
           }}
           className={`mt-4 ${me.pro ? btnLine : btnGold}`}
         >

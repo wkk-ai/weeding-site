@@ -48,11 +48,11 @@ export default function SignupPage() {
 
   function goAccount() {
     if (!partner1.trim() || !partner2.trim()) {
-      setError("Os dois nomes. Sem isso o site não nasce.");
+      setError("Escrevam os dois nomes para continuar.");
       return;
     }
     if (!weddingDate) {
-      setError("Falta a data.");
+      setError("Escolham a data do casamento para continuar.");
       return;
     }
     setError("");
@@ -62,25 +62,25 @@ export default function SignupPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!partner1.trim() || !partner2.trim()) {
-      setError("Os dois nomes. Sem isso o site não nasce.");
+      setError("Escrevam os dois nomes para continuar.");
       setStep(1);
       return;
     }
     if (!weddingDate) {
-      setError("Falta a data.");
+      setError("Escolham a data do casamento para continuar.");
       setStep(1);
       return;
     }
     if (!slug.trim()) {
-      setError("Falta o endereço do site.");
+      setError("Escolham o endereço do site para continuar.");
       return;
     }
     if (!email.trim() || !password.trim()) {
-      setError("E-mail e senha. Os dois.");
+      setError("Preencham o e-mail e a senha.");
       return;
     }
     if (password.length < 6) {
-      setError("Senha com pelo menos 6 letras.");
+      setError("A senha precisa ter pelo menos 6 caracteres.");
       return;
     }
     setLoading(true);
@@ -100,7 +100,7 @@ export default function SignupPage() {
     }
 
     if (!authData.user) {
-      setError("Erro ao criar conta. Tente novamente.");
+      setError("Não foi possível criar a conta. Tentem de novo em alguns minutos.");
       setLoading(false);
       return;
     }
@@ -116,9 +116,9 @@ export default function SignupPage() {
 
     if (tenantError) {
       if (tenantError.code === "23505") {
-        setError("Este endereço já está em uso. Escolha outro.");
+        setError("Este endereço já está em uso. Escolham outro.");
       } else {
-        setError("Erro ao criar site. Verifique se o banco está configurado.");
+        setError("Não foi possível criar o site. Tentem de novo em alguns minutos.");
       }
       setLoading(false);
       return;
@@ -172,22 +172,22 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-cream px-4 py-12">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-        <Link href="/" className="mb-8 flex items-center justify-center gap-2 font-serif text-xl font-bold text-wine">
+        <Link href="/" className="mb-8 flex items-center justify-center gap-2 font-display text-xl text-wine">
           <Heart className="h-5 w-5 fill-wine-light text-wine-light" />
           NossoCasamento
         </Link>
-        <h1 className="text-center font-serif text-2xl font-bold text-wine">
+        <h1 className="text-center font-display text-2xl text-wine">
           Criar seu site
         </h1>
         <p className="mt-2 text-center text-sm text-wine/70">
-          Grátis para começar · Publique em minutos
+          É grátis para começar.
         </p>
 
         <form noValidate onSubmit={handleSubmit} className="mt-8 space-y-4">
           {step === 1 && (
             <>
               <div>
-                <label className="block text-sm font-medium text-wine/80">Seu nome</label>
+                <label className="block text-sm font-medium text-wine/80">Primeiro nome</label>
                 <input
                   required
                   value={partner1}
@@ -200,7 +200,7 @@ export default function SignupPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-wine/80">Nome do(a) parceiro(a)</label>
+                <label className="block text-sm font-medium text-wine/80">Segundo nome</label>
                 <input
                   required
                   value={partner2}
@@ -246,7 +246,7 @@ export default function SignupPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-wine/80">Jeito do site</label>
+                <label className="block text-sm font-medium text-wine/80">Modelo do site</label>
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {TEMPLATES.map((t) => (
                     <button
@@ -270,7 +270,7 @@ export default function SignupPage() {
               <button
                 type="button"
                 onClick={goAccount}
-                className="w-full rounded-full bg-wine py-3 font-semibold text-white hover:bg-wine-light"
+                className="w-full rounded-lg bg-wine py-3 font-semibold text-white hover:bg-wine-light"
               >
                 Continuar
               </button>
@@ -322,16 +322,16 @@ export default function SignupPage() {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="flex-1 rounded-full border border-wine/20 py-3 font-semibold text-wine"
+                  className="flex-1 rounded-lg border border-wine/20 py-3 font-semibold text-wine"
                 >
                   Voltar
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 rounded-full bg-wine py-3 font-semibold text-white hover:bg-wine-light disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-wine py-3 font-semibold text-white hover:bg-wine-light disabled:opacity-50"
                 >
-                  {loading ? "Criando..." : "Criar site"}
+                  {loading ? "Criando o site…" : "Criar site"}
                 </button>
               </div>
             </>

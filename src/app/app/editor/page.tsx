@@ -87,7 +87,7 @@ export default function EditorPage() {
   }
 
   if (loading || !state) {
-    return <p className="text-wine/60">Carregando editor...</p>;
+    return <p className="text-wine/60">Carregando o editor…</p>;
   }
 
   return (

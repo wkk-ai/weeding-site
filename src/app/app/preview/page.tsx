@@ -26,7 +26,7 @@ export default async function PreviewPage() {
   return (
     <div className="-m-6">
       <p className="bg-wine px-4 py-2 text-center text-xs text-white">
-        Prévia — ainda não é o link dos convidados
+        Prévia. Este ainda não é o link que vai para os convidados.
       </p>
       <WeddingSiteView
         tenant={tenant as Tenant}

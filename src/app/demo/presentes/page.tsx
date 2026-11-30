@@ -8,12 +8,12 @@ export default function DemoGiftsPage() {
     <div className="min-h-screen bg-cream px-4 py-12">
       <div className="mx-auto max-w-4xl">
         <Link href="/planejar" className="text-sm text-wine/60 hover:text-wine">
-          ← Voltar ao planejamento
+          Voltar para o plano
         </Link>
         <Link href="/demo" className="ml-4 text-sm text-wine/60 hover:text-wine">
-          Ver o site da demo
+          Ver o site de exemplo
         </Link>
-        <h1 className="mt-4 font-serif text-4xl font-bold text-wine">Lista de presentes</h1>
+        <h1 className="mt-4 font-display text-4xl text-wine">Lista de presentes</h1>
         <p className="mt-2 text-wine/70">
           {demoContent.registryMessage ??
             `Presenteie ${coupleDisplayName(demoTenant.partner1_name, demoTenant.partner2_name)}`}

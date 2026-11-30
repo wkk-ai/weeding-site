@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Em breve",
+  title: "Próximos serviços",
   description: "Antecipação, crédito, seguro, lua de mel e novas cidades.",
 };
 

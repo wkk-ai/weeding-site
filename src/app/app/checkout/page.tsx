@@ -37,15 +37,14 @@ function CheckoutInner() {
   }
 
   if (plan.price === 0) {
-    return <p className="text-wine/60">Plano grátis — sem pagamento.</p>;
+    return <p className="text-wine/60">O plano grátis não tem pagamento.</p>;
   }
 
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="font-serif text-3xl font-bold text-wine">Pagar plano {plan.name}</h1>
+      <h1 className="font-display text-3xl text-wine">Pagar plano {plan.name}</h1>
       <p className="mt-2 text-wine/70">
-        R${plan.price} uma vez. Sem Asaas configurado, este PIX é de demonstração — o plano só
-        muda depois que você confirma abaixo.
+        Pagamento único de R${plan.price}. Enquanto o Asaas não estiver configurado, este PIX é de demonstração e o plano só muda quando vocês confirmarem abaixo.
       </p>
       {paid ? (
         <p className="mt-6 text-sage">Plano atualizado.</p>
@@ -54,9 +53,9 @@ function CheckoutInner() {
           <PixQr code={DEMO_PIX_CODE} />
           <button
             onClick={confirmDemo}
-            className="mt-4 w-full rounded-full border border-wine/20 py-3 text-sm font-semibold text-wine"
+            className="mt-4 w-full rounded-lg border border-wine/20 py-3 text-sm font-semibold text-wine"
           >
-            Confirmar pagamento demo
+            Confirmar pagamento (demonstração)
           </button>
         </div>
       )}

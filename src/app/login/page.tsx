@@ -18,7 +18,7 @@ function LoginForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
-      setError("E-mail e senha. Os dois.");
+      setError("Preencham o e-mail e a senha.");
       return;
     }
     setLoading(true);
@@ -31,7 +31,7 @@ function LoginForm() {
     });
 
     if (authError) {
-      setError("E-mail ou senha incorretos.");
+      setError("O e-mail ou a senha não conferem. Confiram e tentem de novo.");
       setLoading(false);
       return;
     }
@@ -43,11 +43,11 @@ function LoginForm() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-cream px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-        <Link href="/" className="mb-8 flex items-center justify-center gap-2 font-serif text-xl font-bold text-wine">
+        <Link href="/" className="mb-8 flex items-center justify-center gap-2 font-display text-xl text-wine">
           <Heart className="h-5 w-5 fill-wine-light text-wine-light" />
           NossoCasamento
         </Link>
-        <h1 className="text-center font-serif text-2xl font-bold text-wine">Entrar</h1>
+        <h1 className="text-center font-display text-3xl text-wine">Entrar</h1>
         <form noValidate onSubmit={handleSubmit} className="mt-8 space-y-4">
           <div>
             <label className="block text-sm font-medium text-wine/80">E-mail</label>
@@ -94,9 +94,9 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-full bg-wine py-3 font-semibold text-white hover:bg-wine-light disabled:opacity-50"
+            className="w-full rounded-lg bg-wine py-3 font-semibold text-white hover:bg-wine-light disabled:opacity-50"
           >
-            {loading ? "Entrando..." : "Entrar"}
+            {loading ? "Entrando…" : "Entrar"}
           </button>
         </form>
         <p className="mt-6 text-center text-sm text-wine/70">

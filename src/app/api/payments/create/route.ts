@@ -97,7 +97,7 @@ export async function POST(request: Request) {
   if (!process.env.ASAAS_API_KEY) {
     return NextResponse.json({
       demo: true,
-      message: "Modo demo — configure ASAAS_API_KEY para pagamentos reais",
+      message: "Modo de demonstração: configure ASAAS_API_KEY para receber pagamentos reais",
       transactionId: transaction.id,
       pixCopiaECola: "00020126580014BR.GOV.BCB.PIX0136demo@nossocasamento.com.br",
     });

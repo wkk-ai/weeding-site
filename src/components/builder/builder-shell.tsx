@@ -22,11 +22,11 @@ export interface BuilderState {
 }
 
 const STEPS = [
-  { n: 1, title: "Vocês" },
-  { n: 2, title: "A cara" },
-  { n: 3, title: "O dia" },
-  { n: 4, title: "Mais" },
-  { n: 5, title: "Olho do convidado" },
+  { n: 1, title: "Nomes e data" },
+  { n: 2, title: "Modelo e cores" },
+  { n: 3, title: "Cerimônia" },
+  { n: 4, title: "Detalhes" },
+  { n: 5, title: "Ver como convidado" },
 ] as const;
 
 export function BuilderShell({
@@ -58,12 +58,12 @@ export function BuilderShell({
 
   function needNames() {
     if (!state.partner1.trim() || !state.partner2.trim()) {
-      setNameErr("Os dois nomes. Sem isso o convite não nasce.");
+      setNameErr("Escrevam os dois nomes para continuar.");
       setStep(1);
       return false;
     }
     if (!state.weddingDate) {
-      setNameErr("Falta a data.");
+      setNameErr("Escolham a data do casamento para continuar.");
       setStep(1);
       return false;
     }
@@ -109,16 +109,16 @@ export function BuilderShell({
       patchContent({ [key]: url });
     } catch (err) {
       const code = err instanceof Error ? err.message : "";
-      if (code === "heavy") setPhotoError("Foto pesada demais. Escolha outra até 5 MB.");
-      else if (code === "type") setPhotoError("Use JPG ou PNG.");
-      else setPhotoError("Não deu pra enviar esta foto. Tente de novo.");
+      if (code === "heavy") setPhotoError("A foto tem mais de 5 MB. Escolham outra menor.");
+      else if (code === "type") setPhotoError("A foto precisa estar em JPG ou PNG.");
+      else setPhotoError("Não foi possível enviar a foto. Tentem de novo.");
     }
   }
 
   async function galleryAdd(file: File | undefined) {
     if (!file) return;
     if (mode === "playground" && state.content.gallery.length >= 6) {
-      setPhotoError("Limite desta prova: 6 fotos. Plano grátis: 20.");
+      setPhotoError("Nesta versão de teste cabem 6 fotos. Com a conta grátis, cabem 20.");
       return;
     }
     setPhotoError("");
@@ -128,7 +128,7 @@ export function BuilderShell({
         gallery: [...state.content.gallery, { id: crypto.randomUUID(), url }],
       });
     } catch {
-      setPhotoError("Não deu pra enviar esta foto. Tente de novo.");
+      setPhotoError("Não foi possível enviar a foto. Tentem de novo.");
     }
   }
 
@@ -151,25 +151,25 @@ export function BuilderShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#f6efe6] text-[#3a2a24]">
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#e6d9cc] bg-[#f6efe6]/95 px-4 py-3 backdrop-blur">
+    <div className="min-h-screen bg-cream text-wine">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-wine/15 bg-white/95 px-4 py-3 backdrop-blur">
         <div>
-          <p className="font-serif text-lg italic">Montar o site</p>
-          <p className="text-xs text-[#8a746c]">
+          <p className="font-display text-lg">Montar o site</p>
+          <p className="text-xs text-wine/60">
             {status || (mode === "playground" ? "Salvo neste aparelho" : "Salvo")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="rounded-full border border-[#3a2a24]/20 px-3 py-1.5 text-sm lg:hidden"
+            className="rounded-lg border border-wine/25 px-3 py-1.5 text-sm lg:hidden"
             onClick={() => setPreviewOpen(true)}
           >
-            Ver site
+            Ver o site
           </button>
           {mode === "playground" && onReset && (
             <button type="button" className="text-sm underline" onClick={onReset}>
-              Limpar prova
+              Começar de novo
             </button>
           )}
           {onSave && (
@@ -177,7 +177,7 @@ export function BuilderShell({
               type="button"
               onClick={onSave}
               disabled={saving}
-              className="rounded-full bg-[#2a1c18] px-4 py-2 text-sm text-[#f6efe6] disabled:opacity-50"
+              className="rounded-lg bg-wine px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               {saving ? "Salvando…" : "Salvar"}
             </button>
@@ -186,14 +186,14 @@ export function BuilderShell({
       </header>
 
       {mode === "account" && !published && (
-        <p className="bg-[#c4a574]/20 px-4 py-2 text-center text-sm">
-          Convidados ainda não veem isto.
+        <p className="bg-accent/20 px-4 py-2 text-center text-sm">
+          O site ainda não foi publicado. Os convidados só conseguem abrir depois disso.
         </p>
       )}
 
       <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_420px]">
         <div>
-          <ol className="mb-6 flex flex-wrap gap-2 text-[11px] uppercase tracking-[0.14em]">
+          <ol className="mb-6 flex flex-wrap gap-2 text-[11px]">
             {STEPS.map((s) => (
               <li key={s.n}>
                 <button
@@ -203,10 +203,10 @@ export function BuilderShell({
                     setStep(s.n);
                   }}
                   className={`rounded-full px-3 py-1 ${
-                    step === s.n ? "bg-[#2a1c18] text-[#f6efe6]" : "bg-white text-[#8a746c]"
+                    step === s.n ? "bg-wine text-white" : "bg-white text-wine/60"
                   }`}
                 >
-                  {s.n} · {s.title}
+                  {s.n}. {s.title}
                 </button>
               </li>
             ))}
@@ -214,10 +214,10 @@ export function BuilderShell({
 
           <div key={step} className="nc-in">
           {step === 1 && (
-            <section className="space-y-4 rounded-2xl bg-white p-6">
-              <h2 className="font-serif text-2xl italic">Vocês</h2>
+            <section className="space-y-4 rounded-xl bg-white p-6">
+              <h2 className="font-display text-2xl">Nomes e data</h2>
               <label className="block text-sm">
-                Seu nome
+                Primeiro nome
                 <input
                   value={state.partner1}
                   aria-invalid={!state.partner1.trim() && Boolean(nameErr)}
@@ -227,13 +227,13 @@ export function BuilderShell({
                     patch({ partner1, slug });
                     if (nameErr) setNameErr("");
                   }}
-                  className={`mt-1 w-full border px-3 py-2 ${
-                    !state.partner1.trim() && nameErr ? "border-wine ring-2 ring-wine/30" : "border-[#e6d9cc]"
+                  className={`mt-1 w-full rounded-lg border px-3 py-2 ${
+                    !state.partner1.trim() && nameErr ? "border-wine ring-2 ring-wine/30" : "border-wine/15"
                   }`}
                 />
               </label>
               <label className="block text-sm">
-                Nome do(a) parceiro(a)
+                Segundo nome
                 <input
                   value={state.partner2}
                   aria-invalid={!state.partner2.trim() && Boolean(nameErr)}
@@ -243,8 +243,8 @@ export function BuilderShell({
                     patch({ partner2, slug });
                     if (nameErr) setNameErr("");
                   }}
-                  className={`mt-1 w-full border px-3 py-2 ${
-                    !state.partner2.trim() && nameErr ? "border-wine ring-2 ring-wine/30" : "border-[#e6d9cc]"
+                  className={`mt-1 w-full rounded-lg border px-3 py-2 ${
+                    !state.partner2.trim() && nameErr ? "border-wine ring-2 ring-wine/30" : "border-wine/15"
                   }`}
                 />
               </label>
@@ -258,8 +258,8 @@ export function BuilderShell({
                     patch({ weddingDate: e.target.value });
                     if (nameErr) setNameErr("");
                   }}
-                  className={`mt-1 w-full border px-3 py-2 ${
-                    !state.weddingDate && nameErr ? "border-wine ring-2 ring-wine/30" : "border-[#e6d9cc]"
+                  className={`mt-1 w-full rounded-lg border px-3 py-2 ${
+                    !state.weddingDate && nameErr ? "border-wine ring-2 ring-wine/30" : "border-wine/15"
                   }`}
                 />
               </label>
@@ -274,7 +274,7 @@ export function BuilderShell({
                   if (!needNames()) return;
                   setStep(2);
                 }}
-                className="rounded-full bg-[#2a1c18] px-5 py-2 text-sm text-white"
+                className="rounded-lg bg-wine px-5 py-2 text-sm font-semibold text-white"
               >
                 Continuar
               </button>
@@ -282,8 +282,9 @@ export function BuilderShell({
           )}
 
           {step === 2 && (
-            <section className="space-y-5 rounded-2xl bg-white p-6">
-              <h2 className="font-serif text-2xl italic">A cara</h2>
+            <section className="space-y-5 rounded-xl bg-white p-6">
+              <h2 className="font-display text-2xl">Modelo e cores</h2>
+              <p className="text-sm text-wine/70">Escolham um modelo e depois a cor principal. Dá para trocar a qualquer momento.</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {TEMPLATES.map((t) => (
                   <button
@@ -297,14 +298,14 @@ export function BuilderShell({
                       })
                     }
                     className={`overflow-hidden text-left ${
-                      state.templateId === t.id ? "ring-2 ring-[#2a1c18]" : ""
+                      state.templateId === t.id ? "ring-2 ring-wine" : ""
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={asset(t.preview)} alt={t.name} className="h-28 w-full object-cover" />
                     <span className="block p-2">
-                      <span className="font-serif text-lg italic">{t.name}</span>
-                      <span className="mt-1 block text-xs text-[#8a746c]">{t.description}</span>
+                      <span className="font-display text-lg">{t.name}</span>
+                      <span className="mt-1 block text-xs text-wine/60">{t.description}</span>
                     </span>
                   </button>
                 ))}
@@ -317,7 +318,7 @@ export function BuilderShell({
                     title={p.name}
                     onClick={() => patch({ paletteId: p.id, themeColor: p.color })}
                     className={`h-8 w-8 rounded-full border ${
-                      state.themeColor === p.color ? "ring-2 ring-offset-2 ring-[#2a1c18]" : ""
+                      state.themeColor === p.color ? "ring-2 ring-offset-2 ring-wine" : ""
                     }`}
                     style={{ background: p.color }}
                   />
@@ -330,7 +331,7 @@ export function BuilderShell({
                 <button
                   type="button"
                   onClick={() => setStep(3)}
-                  className="rounded-full bg-[#2a1c18] px-5 py-2 text-sm text-white"
+                  className="rounded-lg bg-wine px-5 py-2 text-sm font-semibold text-white"
                 >
                   Continuar
                 </button>
@@ -339,8 +340,8 @@ export function BuilderShell({
           )}
 
           {step === 3 && (
-            <section className="space-y-4 rounded-2xl bg-white p-6">
-              <h2 className="font-serif text-2xl italic">O dia</h2>
+            <section className="space-y-4 rounded-xl bg-white p-6">
+              <h2 className="font-display text-2xl">Cerimônia</h2>
               <label className="block text-sm">
                 Foto de capa
                 <input
@@ -349,7 +350,7 @@ export function BuilderShell({
                   className="mt-1 block text-sm"
                   onChange={(e) => photo("coverPhotoUrl", e.target.files?.[0])}
                 />
-                <span className="mt-1 block text-xs text-[#8a746c]">Toque para foto de capa</span>
+                <span className="mt-1 block text-xs text-wine/60">É a primeira foto que o convidado vê. JPG ou PNG, até 5 MB.</span>
               </label>
               <label className="block text-sm">
                 Local da cerimônia
@@ -360,7 +361,7 @@ export function BuilderShell({
                       ceremony: { ...state.content.ceremony!, venue: e.target.value },
                     })
                   }
-                  className="mt-1 w-full border border-[#e6d9cc] px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-wine/15 px-3 py-2"
                 />
               </label>
               <label className="block text-sm">
@@ -372,11 +373,11 @@ export function BuilderShell({
                       ceremony: { ...state.content.ceremony!, time: e.target.value },
                     })
                   }
-                  className="mt-1 w-full border border-[#e6d9cc] px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-wine/15 px-3 py-2"
                 />
               </label>
               <label className="block text-sm">
-                Cidade
+                Endereço
                 <input
                   value={state.content.ceremony?.address ?? ""}
                   onChange={(e) =>
@@ -384,7 +385,7 @@ export function BuilderShell({
                       ceremony: { ...state.content.ceremony!, address: e.target.value },
                     })
                   }
-                  className="mt-1 w-full border border-[#e6d9cc] px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-wine/15 px-3 py-2"
                 />
               </label>
               {photoError && <p className="text-sm text-red-700">{photoError}</p>}
@@ -395,37 +396,37 @@ export function BuilderShell({
                 <button
                   type="button"
                   onClick={() => setStep(5)}
-                  className="rounded-full bg-[#2a1c18] px-5 py-2 text-sm text-white"
+                  className="rounded-lg bg-wine px-5 py-2 text-sm font-semibold text-white"
                 >
-                  Já dá pra mostrar
+                  Ver como convidado
                 </button>
                 <button type="button" onClick={() => setStep(4)} className="text-sm underline">
-                  Continuar
+                  Adicionar mais detalhes
                 </button>
               </div>
             </section>
           )}
 
           {step === 4 && (
-            <section className="space-y-4 rounded-2xl bg-white p-6">
+            <section className="space-y-4 rounded-xl bg-white p-6">
               <div className="flex items-center justify-between">
-                <h2 className="font-serif text-2xl italic">Mais</h2>
+                <h2 className="font-display text-2xl">Detalhes</h2>
                 <button type="button" onClick={() => setStep(5)} className="text-sm underline">
-                  Pular
+                  Pular esta etapa
                 </button>
               </div>
               <textarea
                 rows={3}
-                placeholder="Nossa história"
+                placeholder="Como vocês se conheceram (aparece no site)"
                 value={state.content.story ?? ""}
                 onChange={(e) => patchContent({ story: e.target.value })}
-                className="w-full border border-[#e6d9cc] px-3 py-2"
+                className="w-full rounded-lg border border-wine/15 px-3 py-2"
               />
               <input
-                placeholder="Traje"
+                placeholder="Traje, por exemplo: esporte fino"
                 value={state.content.dressCode ?? ""}
                 onChange={(e) => patchContent({ dressCode: e.target.value })}
-                className="w-full border border-[#e6d9cc] px-3 py-2"
+                className="w-full rounded-lg border border-wine/15 px-3 py-2"
               />
               <input
                 placeholder="Local da festa"
@@ -435,14 +436,14 @@ export function BuilderShell({
                     reception: { ...state.content.reception!, venue: e.target.value },
                   })
                 }
-                className="w-full border border-[#e6d9cc] px-3 py-2"
+                className="w-full rounded-lg border border-wine/15 px-3 py-2"
               />
               <textarea
                 rows={2}
-                placeholder="Hospedagem e viagem"
+                placeholder="Dicas de hospedagem e de como chegar"
                 value={state.content.travel ?? ""}
                 onChange={(e) => patchContent({ travel: e.target.value })}
-                className="w-full border border-[#e6d9cc] px-3 py-2"
+                className="w-full rounded-lg border border-wine/15 px-3 py-2"
               />
               <label className="block text-sm">
                 Mais fotos
@@ -459,34 +460,34 @@ export function BuilderShell({
                   placeholder="Senha do site (opcional)"
                   value={state.sitePassword ?? ""}
                   onChange={(e) => patch({ sitePassword: e.target.value })}
-                  className="w-full border border-[#e6d9cc] px-3 py-2"
+                  className="w-full rounded-lg border border-wine/15 px-3 py-2"
                 />
               )}
               <button
                 type="button"
                 onClick={() => setStep(5)}
-                className="rounded-full bg-[#2a1c18] px-5 py-2 text-sm text-white"
+                className="rounded-lg bg-wine px-5 py-2 text-sm font-semibold text-white"
               >
-                Olho do convidado
+                Ver como convidado
               </button>
             </section>
           )}
 
           {step === 5 && (
-            <section className="space-y-4 rounded-2xl bg-white p-6">
-              <h2 className="font-serif text-2xl italic">Olho do convidado</h2>
-              <p className="text-sm text-[#8a746c]">
-                Role o telefone ao lado. Confirmar presença e presentes abrem uma prova.
+            <section className="space-y-4 rounded-xl bg-white p-6">
+              <h2 className="font-display text-2xl">Ver como convidado</h2>
+              <p className="text-sm text-wine/70">
+                O celular ao lado mostra o site como o convidado vai ver. Os botões de confirmar presença e de presentes abrem uma versão de teste.
               </p>
               {mode === "playground" ? (
                 <Link
                   href="/signup"
-                  className="inline-block rounded-full bg-[#2a1c18] px-5 py-3 text-sm text-white"
+                  className="inline-block rounded-lg bg-wine px-5 py-3 text-sm font-semibold text-white"
                 >
-                  Criar conta pra publicar
+                  Criar conta para publicar
                 </Link>
               ) : (
-                <p className="text-sm">Quando estiver pronto, publique no painel.</p>
+                <p className="text-sm">Quando estiver pronto, publiquem pelo painel.</p>
               )}
               <button type="button" onClick={() => setStep(4)} className="block text-sm underline">
                 Voltar
@@ -516,18 +517,18 @@ export function BuilderShell({
 
       {overlay && (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4">
-          <div className="max-w-sm bg-[#fffdf8] p-8 text-center">
-            <h3 className="font-serif text-2xl italic">
+          <div className="max-w-sm bg-white p-8 text-center">
+            <h3 className="font-display text-2xl">
               {overlay === "rsvp" ? "Confirmar presença" : "Lista de presentes"}
             </h3>
-            <p className="mt-3 text-sm text-[#5c4a40]">
+            <p className="mt-3 text-sm text-wine/80">
               {overlay === "rsvp"
-                ? "Isto é uma prova. Depois da conta, os convidados confirmam de verdade."
-                : "Isto é uma prova. PIX entra depois da conta."}
+                ? "Esta é uma versão de teste. Depois que vocês criarem a conta e publicarem, os convidados confirmam por aqui."
+                : "Esta é uma versão de teste. A lista de presentes por PIX funciona depois que vocês criarem a conta e publicarem."}
             </p>
             <button
               type="button"
-              className="mt-6 text-sm uppercase tracking-[0.2em] underline"
+              className="mt-6 text-sm underline"
               onClick={() => setOverlay(null)}
             >
               Fechar

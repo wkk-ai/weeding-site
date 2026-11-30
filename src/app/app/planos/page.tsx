@@ -17,9 +17,9 @@ export default async function PlanosPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="font-serif text-3xl font-bold text-wine">Planos</h1>
+      <h1 className="font-display text-3xl text-wine">Planos</h1>
       <p className="mt-1 text-wine/70">
-        Pague uma vez. Taxa da lista menor que Casar.com (3,89%).
+        O pagamento é único. A taxa sobre os presentes fica abaixo dos 3,89% cobrados pelo Casar.com (ranking mybest, 2026).
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-3">
@@ -37,8 +37,8 @@ export default async function PlanosPage() {
                   Plano atual
                 </span>
               )}
-              <h3 className="font-serif text-2xl font-bold text-wine">{plan.name}</h3>
-              <p className="mt-2 font-serif text-4xl font-bold text-wine-light">
+              <h3 className="font-display text-2xl text-wine">{plan.name}</h3>
+              <p className="mt-2 font-display text-4xl text-wine-light">
                 {plan.price === 0 ? "R$0" : `R$${plan.price}`}
               </p>
               <p className="text-sm text-wine/60">Taxa lista: {plan.giftFeePercent}%</p>
@@ -58,14 +58,14 @@ export default async function PlanosPage() {
                 {!plan.branding && (
                   <li className="flex items-center gap-2 text-wine/80">
                     <Check className="h-4 w-4 text-sage" />
-                    Sem marca da plataforma
+                    Sem a nossa marca
                   </li>
                 )}
               </ul>
               {!isCurrent && plan.price > 0 && (
                 <Link
                   href={`/app/checkout?plan=${plan.id}`}
-                  className="mt-6 block rounded-full bg-wine py-3 text-center text-sm font-semibold text-white hover:bg-wine-light"
+                  className="mt-6 block rounded-lg bg-wine py-3 text-center text-sm font-semibold text-white hover:bg-wine-light"
                 >
                   Assinar {plan.name}
                 </Link>
@@ -76,8 +76,7 @@ export default async function PlanosPage() {
       </div>
 
       <div className="mt-10 rounded-2xl bg-cream-dark p-6 text-sm text-wine/80">
-        <strong>Economia vs Casar.com:</strong> Em R$12.000 de presentes, taxa 2,49%
-        economiza R$168 vs 3,89%. Plano Completo (1,99%) economiza R$228.
+        Exemplo: em R$ 12.000 de presentes, a taxa de 2,49% do Essencial custa R$ 168 a menos que uma taxa de 3,89%. No Completo (1,99%), a diferença é de R$ 228.
       </div>
     </div>
   );
