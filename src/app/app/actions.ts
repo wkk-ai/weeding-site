@@ -154,3 +154,24 @@ export async function confirmDemoPlan(planId: PlanId) {
   revalidatePath("/app", "layout");
 }
 
+
+/** Abre a cobrança PIX real do plano no Asaas. O plano muda quando o webhook avisa que caiu. */
+export async function createPlanPayment(planId: PlanId) {
+  const { user, tenant } = await requireTenant();
+  const plan = PLANS[planId];
+  if (!plan || plan.price === 0) throw new Error("Plano inválido.");
+  if (!process.env.ASAAS_API_KEY) return { demo: true as const };
+  const { createCustomer, createPixPayment, getPixQrCode } = await import("@/lib/asaas");
+  const customer = await createCustomer({
+    name: `${tenant.partner1_name} e ${tenant.partner2_name}`,
+    email: user.email,
+  });
+  const payment = await createPixPayment({
+    customer: customer.id,
+    value: plan.price,
+    description: `Plano ${plan.name} - Nosso Casamento`,
+    externalReference: `plan:${tenant.id}:${plan.id}`,
+  });
+  const pix = await getPixQrCode(payment.id);
+  return { demo: false as const, pixCode: pix.payload };
+}
