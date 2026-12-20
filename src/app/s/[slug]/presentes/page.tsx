@@ -1,7 +1,8 @@
 export const dynamic = "force-dynamic";
 
 import { notFound } from "next/navigation";
-import { createServiceClient } from "@/lib/supabase/admin";
+import { query } from "@/lib/server/db";
+import type { Gift } from "@/lib/types";
 import { GiftCard } from "@/components/wedding/wedding-site";
 import { coupleDisplayName } from "@/lib/utils";
 import { loadPublishedSite } from "@/lib/load-site";
@@ -16,13 +17,10 @@ export default async function GiftsPage({
   const data = await loadPublishedSite(slug);
   if (!data) notFound();
 
-  const supabase = createServiceClient();
-  const { data: gifts } = await supabase
-    .from("gifts")
-    .select("*")
-    .eq("tenant_id", data.tenant.id)
-    .neq("status", "hidden")
-    .order("sort_order");
+  const gifts = await query<Gift>(
+    "select * from gifts where tenant_id = $1 and status <> 'hidden' order by sort_order",
+    [data.tenant.id],
+  );
 
   return (
     <div className="min-h-screen bg-cream px-4 py-12">

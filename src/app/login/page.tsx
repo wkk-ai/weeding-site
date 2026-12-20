@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, Suspense } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { Heart } from "lucide-react";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") ?? "/app";
+  const wanted = searchParams.get("redirect") ?? "";
+  // Só volta para páginas deste site.
+  const redirect = wanted.startsWith("/") && !wanted.startsWith("//") ? wanted : "/app";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -24,13 +26,9 @@ function LoginForm() {
     setLoading(true);
     setError("");
 
-    const supabase = createClient();
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (authError) {
+    try {
+      await authClient.signIn.email({ email, password });
+    } catch {
       setError("O e-mail ou a senha não conferem. Confiram e tentem de novo.");
       setLoading(false);
       return;

@@ -1,10 +1,139 @@
+-- Nosso Casamento: esquema completo do banco no Neon.
+-- Usuários ficam em neon_auth."user" (Neon Auth). O site acessa o banco só pelo servidor,
+-- com o papel dono; RLS ligado sem políticas bloqueia qualquer outro papel.
+-- Rodar uma vez num banco novo.
+create extension if not exists "pgcrypto";
+
+create type plan_type as enum ('free', 'essential', 'complete');
+create type rsvp_status as enum ('pending', 'confirmed', 'declined');
+create type gift_status as enum ('active', 'funded', 'hidden');
+create type transaction_status as enum ('pending', 'confirmed', 'failed', 'refunded');
+create type payment_method as enum ('pix', 'card');
+
+create table public.tenants (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references neon_auth."user"(id) on delete cascade,
+  slug text not null unique,
+  partner1_name text not null,
+  partner2_name text not null,
+  wedding_date date not null,
+  plan plan_type not null default 'free',
+  plan_paid_at timestamptz,
+  published boolean not null default false,
+  password_hash text,
+  asaas_wallet_id text,
+  pix_key text,
+  site_password text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.sites (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null unique references public.tenants(id) on delete cascade,
+  template_id text not null default 'classic',
+  theme_color text not null default '#8b5a6b',
+  content jsonb not null default '{}'::jsonb,
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.guests (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.tenants(id) on delete cascade,
+  name text not null,
+  email text,
+  phone text,
+  rsvp_status rsvp_status not null default 'pending',
+  meal_choice text,
+  plus_one boolean not null default false,
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+create table public.gifts (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.tenants(id) on delete cascade,
+  title text not null,
+  description text,
+  price_cents integer not null check (price_cents > 0),
+  funded_cents integer not null default 0 check (funded_cents >= 0),
+  status gift_status not null default 'active',
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table public.transactions (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.tenants(id) on delete cascade,
+  gift_id uuid references public.gifts(id) on delete set null,
+  guest_name text not null,
+  guest_email text,
+  amount_cents integer not null,
+  platform_fee_cents integer not null default 0,
+  processing_fee_cents integer not null default 0,
+  payment_method payment_method not null,
+  status transaction_status not null default 'pending',
+  asaas_payment_id text unique,
+  created_at timestamptz not null default now()
+);
+
+create table public.domains (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.tenants(id) on delete cascade,
+  domain text not null unique,
+  verified boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index idx_tenants_user on public.tenants(user_id);
+create index idx_tenants_slug on public.tenants(slug);
+create index idx_guests_tenant on public.guests(tenant_id);
+create index idx_gifts_tenant on public.gifts(tenant_id);
+create index idx_transactions_tenant on public.transactions(tenant_id);
+
+alter table public.tenants enable row level security;
+alter table public.sites enable row level security;
+alter table public.guests enable row level security;
+alter table public.gifts enable row level security;
+alter table public.transactions enable row level security;
+alter table public.domains enable row level security;
+
+-- Gift photos, guest party size, gift messages
+
+alter table public.gifts
+  add column if not exists photo_url text;
+
+alter table public.guests
+  add column if not exists plus_one_name text,
+  add column if not exists party_size integer not null default 1,
+  add column if not exists kids integer not null default 0;
+
+alter table public.transactions
+  add column if not exists message text;
+
+alter table public.tenants
+  add column if not exists custom_domain text;
+
+-- Planning extras. Safe if already present.
+alter table public.guests
+  add column if not exists address text,
+  add column if not exists events text[] not null default '{}';
+
+alter table public.tenants
+  add column if not exists city text,
+  add column if not exists guest_target integer,
+  add column if not exists budget_cents bigint,
+  add column if not exists rite text;
+
 -- Marketplace de fornecedores, contratos, parcelas, avaliações e assessoria.
 -- Espelha src/lib/marketplace.ts (que hoje roda em localStorage na prévia).
 -- Seguro para rodar de novo.
 
 create table if not exists public.vendors (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid not null references neon_auth."user"(id) on delete cascade,
   name text not null,
   cnpj text not null,
   category text not null check (category in ('espaco','buffet','decoracao','foto','beleza','vestido','musica','convites','doces')),
@@ -53,7 +182,7 @@ create table if not exists public.quote_threads (
   budget_cents bigint,
   style text,
   couple_phone_shared boolean not null default false,
-  planner_user_id uuid references auth.users(id),
+  planner_user_id uuid references neon_auth."user"(id),
   created_at timestamptz not null default now(),
   first_vendor_reply_at timestamptz
 );
@@ -120,7 +249,7 @@ create table if not exists public.vendor_reviews (
 );
 
 create table if not exists public.planner_clients (
-  planner_user_id uuid not null references auth.users(id) on delete cascade,
+  planner_user_id uuid not null references neon_auth."user"(id) on delete cascade,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   invited_at timestamptz not null default now(),
   primary key (planner_user_id, tenant_id)
@@ -137,7 +266,7 @@ create table if not exists public.day_plan_items (
 
 create table if not exists public.waitlist (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id) on delete set null,
+  user_id uuid references neon_auth."user"(id) on delete set null,
   service text not null,
   created_at timestamptz not null default now()
 );
@@ -161,88 +290,3 @@ alter table public.vendor_reviews enable row level security;
 alter table public.planner_clients enable row level security;
 alter table public.day_plan_items enable row level security;
 alter table public.waitlist enable row level security;
-
--- Vitrine pública: qualquer um lê fornecedor publicado, pacotes e datas ocupadas.
-drop policy if exists vendors_public on public.vendors;
-create policy vendors_public on public.vendors for select using (published or user_id = auth.uid());
-drop policy if exists vendors_owner on public.vendors;
-create policy vendors_owner on public.vendors for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-
-drop policy if exists packages_public on public.vendor_packages;
-create policy packages_public on public.vendor_packages for select using (
-  exists (select 1 from public.vendors v where v.id = vendor_id and (v.published or v.user_id = auth.uid()))
-);
-drop policy if exists packages_owner on public.vendor_packages;
-create policy packages_owner on public.vendor_packages for all using (
-  exists (select 1 from public.vendors v where v.id = vendor_id and v.user_id = auth.uid())
-) with check (
-  exists (select 1 from public.vendors v where v.id = vendor_id and v.user_id = auth.uid())
-);
-
-drop policy if exists blocked_public on public.vendor_blocked_dates;
-create policy blocked_public on public.vendor_blocked_dates for select using (true);
-drop policy if exists blocked_owner on public.vendor_blocked_dates;
-create policy blocked_owner on public.vendor_blocked_dates for all using (
-  exists (select 1 from public.vendors v where v.id = vendor_id and v.user_id = auth.uid())
-) with check (
-  exists (select 1 from public.vendors v where v.id = vendor_id and v.user_id = auth.uid())
-);
-
--- Conversa: só o casal dono, o fornecedor dono e a assessoria convidada pelo casal.
-create or replace function public.can_see_thread(t uuid) returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (
-    select 1 from public.quote_threads q
-    left join public.tenants tn on tn.id = q.tenant_id
-    left join public.vendors v on v.id = q.vendor_id
-    left join public.planner_clients pc on pc.tenant_id = q.tenant_id and pc.planner_user_id = auth.uid()
-    where q.id = t and (tn.user_id = auth.uid() or v.user_id = auth.uid() or pc.planner_user_id is not null)
-  );
-$$;
-
-drop policy if exists threads_parties on public.quote_threads;
-create policy threads_parties on public.quote_threads for select using (public.can_see_thread(id));
-drop policy if exists threads_couple_insert on public.quote_threads;
-create policy threads_couple_insert on public.quote_threads for insert with check (
-  exists (select 1 from public.tenants tn where tn.id = tenant_id and tn.user_id = auth.uid())
-);
-drop policy if exists threads_parties_update on public.quote_threads;
-create policy threads_parties_update on public.quote_threads for update using (public.can_see_thread(id));
-
-drop policy if exists messages_parties on public.thread_messages;
-create policy messages_parties on public.thread_messages for all using (public.can_see_thread(thread_id)) with check (public.can_see_thread(thread_id));
-drop policy if exists proposals_parties on public.proposals;
-create policy proposals_parties on public.proposals for select using (public.can_see_thread(thread_id));
-drop policy if exists proposals_vendor on public.proposals;
-create policy proposals_vendor on public.proposals for insert with check (
-  exists (select 1 from public.quote_threads q join public.vendors v on v.id = q.vendor_id where q.id = thread_id and v.user_id = auth.uid())
-);
-drop policy if exists contracts_parties on public.contracts;
-create policy contracts_parties on public.contracts for select using (public.can_see_thread(thread_id));
-
--- Parcelas: só leitura para as partes. Pagamento muda via webhook do Asaas (service role).
-drop policy if exists installments_parties on public.contract_installments;
-create policy installments_parties on public.contract_installments for select using (
-  exists (select 1 from public.contracts c where c.id = contract_id and public.can_see_thread(c.thread_id))
-);
-
-drop policy if exists reviews_public on public.vendor_reviews;
-create policy reviews_public on public.vendor_reviews for select using (true);
-
-drop policy if exists planner_self on public.planner_clients;
-create policy planner_self on public.planner_clients for select using (
-  planner_user_id = auth.uid() or exists (select 1 from public.tenants tn where tn.id = tenant_id and tn.user_id = auth.uid())
-);
-drop policy if exists planner_invite on public.planner_clients;
-create policy planner_invite on public.planner_clients for insert with check (
-  exists (select 1 from public.tenants tn where tn.id = tenant_id and tn.user_id = auth.uid())
-);
-
-drop policy if exists dayplan_parties on public.day_plan_items;
-create policy dayplan_parties on public.day_plan_items for all using (
-  exists (select 1 from public.tenants tn where tn.id = tenant_id and tn.user_id = auth.uid())
-  or exists (select 1 from public.planner_clients pc where pc.tenant_id = day_plan_items.tenant_id and pc.planner_user_id = auth.uid())
-);
-
-drop policy if exists waitlist_insert on public.waitlist;
-create policy waitlist_insert on public.waitlist for insert with check (user_id is null or user_id = auth.uid());

@@ -4,23 +4,16 @@ import { useState } from "react";
 import { ARCHIVE_PRICE, ARCHIVE_PRICE_CENTS } from "@/lib/constants";
 import { PixQr } from "@/components/wedding/pix-qr";
 import { DEMO_PIX_CODE } from "@/lib/demo-data";
-import { createClient } from "@/lib/supabase/client";
+import { exportArchive } from "@/app/app/actions";
 
 export default function ArquivoPage() {
   const [showPix, setShowPix] = useState(false);
   const [done, setDone] = useState(false);
 
   async function download() {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: tenant } = await supabase.from("tenants").select("*").eq("user_id", user.id).single();
-    const { data: site } = await supabase.from("sites").select("*").eq("tenant_id", tenant?.id).single();
-    const { data: guests } = await supabase.from("guests").select("*").eq("tenant_id", tenant?.id);
+    const archive = await exportArchive();
     const blob = new Blob(
-      [JSON.stringify({ tenant, site, guests, exportedAt: new Date().toISOString() }, null, 2)],
+      [JSON.stringify(archive, null, 2)],
       { type: "application/json" },
     );
     const url = URL.createObjectURL(blob);

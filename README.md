@@ -5,7 +5,7 @@ Plataforma de sites de casamento para o Brasil — templates, RSVP, lista de pre
 ## Stack
 
 - **Next.js 16** (App Router) + TypeScript + Tailwind CSS
-- **Supabase** — Auth, PostgreSQL, Storage, RLS
+- **Neon** — Postgres, Neon Auth (login) e Object Storage (fotos), projeto `nosso-casamento`
 - **Asaas** — PIX e cartão (split de pagamento)
 - **Vercel** + **Cloudflare** — hospedagem e DNS wildcard
 
@@ -26,11 +26,14 @@ npm install
 cp .env.example .env.local
 ```
 
-### 2. Configure Supabase
+### 2. Configure o Neon
 
-1. Crie projeto em [supabase.com](https://supabase.com)
-2. Rode a migration em `supabase/migrations/001_initial_schema.sql` no SQL Editor
-3. Preencha `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+1. Projeto `nosso-casamento` no [Neon](https://console.neon.tech) (região us-east-1), com Auth ligado e o bucket público `wedding-photos`
+2. Banco novo: rode `db/schema.sql` uma vez
+3. Preencha `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` e as variáveis `AWS_*` do storage (veja `.env.example`)
+4. Em produção, adicione o domínio do site em Neon Auth > trusted domains
+
+O site só fala com o banco pelo servidor (rotas de API e server actions). O navegador nunca recebe a senha do banco nem a chave do storage.
 
 ### 3. Configure Asaas (opcional para dev)
 
@@ -62,7 +65,8 @@ src/
     wedding/              # Templates do site
     marketing/            # Landing components
   lib/
-    supabase/             # Clients
+    auth/                 # Neon Auth (servidor e navegador)
+    server/               # Banco (db.ts), fotos (storage.ts), casal logado (tenant.ts)
     asaas.ts              # Integração pagamentos
     constants.ts          # Planos e taxas
 ```
@@ -77,7 +81,7 @@ src/
 
 ## Marketplace (fases 2 a 4 do plano de negócios)
 
-Roda no navegador (localStorage) para funcionar na prévia estática; o esquema para Supabase está em `supabase/migrations/004_marketplace.sql`. Fornecedores e preços de demonstração são fictícios e marcados como "exemplo".
+Roda no navegador (localStorage) para funcionar na prévia estática; as tabelas já existem no Neon (`db/schema.sql`), mas as telas ainda não estão ligadas a elas. Fornecedores e preços de demonstração são fictícios e marcados como "exemplo".
 
 - `/casal` — quanto falta: contratar, pagar, responder; orçamento por categoria
 - `/fornecedores` — busca com preço calculado pelos convidados, filtros, comparador

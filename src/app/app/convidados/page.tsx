@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { importGuests, listGuests, markGuest } from "@/app/app/actions";
 import { Download, UserPlus } from "lucide-react";
 import { siteUrl, whatsappShareUrl } from "@/lib/assets";
 import { coupleDisplayName } from "@/lib/utils";
@@ -9,33 +9,16 @@ import type { Guest } from "@/lib/types";
 
 export default function GuestsPage() {
   const [guests, setGuests] = useState<Guest[]>([]);
-  const [tenantId, setTenantId] = useState("");
   const [slug, setSlug] = useState("");
   const [names, setNames] = useState("");
   const [loading, setLoading] = useState(true);
   const [importText, setImportText] = useState("");
 
   async function load() {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: tenant } = await supabase
-      .from("tenants")
-      .select("id, slug, partner1_name, partner2_name")
-      .eq("user_id", user.id)
-      .single();
-    if (!tenant) return;
-    setTenantId(tenant.id);
+    const { tenant, guests } = await listGuests();
     setSlug(tenant.slug);
     setNames(coupleDisplayName(tenant.partner1_name, tenant.partner2_name));
-    const { data } = await supabase
-      .from("guests")
-      .select("*")
-      .eq("tenant_id", tenant.id)
-      .order("created_at", { ascending: false });
-    setGuests((data as Guest[]) ?? []);
+    setGuests(guests);
     setLoading(false);
   }
 
@@ -48,23 +31,14 @@ export default function GuestsPage() {
       .split(/[\n,;]+/)
       .map((n) => n.trim())
       .filter(Boolean);
-    if (!names.length || !tenantId) return;
-    const supabase = createClient();
-    await supabase.from("guests").insert(
-      names.map((name) => ({
-        tenant_id: tenantId,
-        name,
-        rsvp_status: "pending",
-        plus_one: false,
-      })),
-    );
+    if (!names.length) return;
+    await importGuests(names);
     setImportText("");
     load();
   }
 
   async function mark(id: string, rsvp_status: Guest["rsvp_status"]) {
-    const supabase = createClient();
-    await supabase.from("guests").update({ rsvp_status }).eq("id", id);
+    await markGuest(id, rsvp_status);
     load();
   }
 

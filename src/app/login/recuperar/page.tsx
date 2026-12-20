@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { Heart } from "lucide-react";
 
 export default function RecuperarPage() {
@@ -17,12 +17,12 @@ export default function RecuperarPage() {
       return;
     }
     setError("");
-    const supabase = createClient();
-    const origin = window.location.origin;
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${origin}/login`,
-    });
-    if (err) {
+    try {
+      await authClient.requestPasswordReset({
+        email,
+        redirectTo: `${window.location.origin}/login/nova-senha`,
+      });
+    } catch {
       setError("Não foi possível enviar. Confira o e-mail ou tente de novo.");
       return;
     }

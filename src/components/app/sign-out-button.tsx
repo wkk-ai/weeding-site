@@ -1,11 +1,15 @@
 "use client";
 
 import { LogOut } from "lucide-react";
+import { authClient } from "@/lib/auth/client";
 
 export function SignOutButton() {
   async function signOut() {
-    await fetch("/api/auth/signout", { method: "POST" });
-    window.location.href = "/";
+    try {
+      await authClient.signOut();
+    } finally {
+      window.location.href = "/";
+    }
   }
 
   return (

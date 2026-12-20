@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { requireTenant } from "@/lib/server/tenant";
+import { query, queryOne } from "@/lib/server/db";
 import { PLANS } from "@/lib/constants";
 import { coupleDisplayName, formatCurrency } from "@/lib/utils";
 import { checklistItems } from "@/lib/checklist";
@@ -10,55 +11,40 @@ import type { SiteContent } from "@/lib/types";
 import { AppHojeStrip } from "@/components/planning/app-hoje-strip";
 
 export default async function AppDashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { tenant } = await requireTenant();
 
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("*")
-    .eq("user_id", user!.id)
-    .single();
-
-  const { data: site } = await supabase
-    .from("sites")
-    .select("content")
-    .eq("tenant_id", tenant!.id)
-    .single();
-
-  const { count: guestCount } = await supabase
-    .from("guests")
-    .select("*", { count: "exact", head: true })
-    .eq("tenant_id", tenant!.id);
-
-  const { count: confirmedCount } = await supabase
-    .from("guests")
-    .select("*", { count: "exact", head: true })
-    .eq("tenant_id", tenant!.id)
-    .eq("rsvp_status", "confirmed");
-
-  const { data: gifts } = await supabase
-    .from("gifts")
-    .select("funded_cents, price_cents")
-    .eq("tenant_id", tenant!.id);
+  const [site, counts, gifts] = await Promise.all([
+    queryOne<{ content: SiteContent }>("select content from sites where tenant_id = $1", [tenant.id]),
+    queryOne<{ total: number; confirmed: number }>(
+      `select count(*)::int as total,
+              count(*) filter (where rsvp_status = 'confirmed')::int as confirmed
+         from guests where tenant_id = $1`,
+      [tenant.id],
+    ),
+    query<{ funded_cents: number; price_cents: number }>(
+      "select funded_cents, price_cents from gifts where tenant_id = $1",
+      [tenant.id],
+    ),
+  ]);
+  const guestCount = counts?.total ?? 0;
+  const confirmedCount = counts?.confirmed ?? 0;
 
   const totalFunded = gifts?.reduce((s, g) => s + g.funded_cents, 0) ?? 0;
-  const plan = PLANS[tenant!.plan as keyof typeof PLANS];
+  const plan = PLANS[tenant.plan as keyof typeof PLANS];
   const content = (site?.content ?? null) as SiteContent | null;
   const checks = checklistItems({
     content,
     giftCount: gifts?.length ?? 0,
-    pixKey: tenant!.pix_key,
-    partner1: tenant!.partner1_name,
-    partner2: tenant!.partner2_name,
+    pixKey: tenant.pix_key,
+    partner1: tenant.partner1_name,
+    partner2: tenant.partner2_name,
   });
   const ready = checks.every((c) => c.done);
 
   return (
     <div className="mx-auto max-w-4xl">
       <AppHojeStrip
-        names={coupleDisplayName(tenant!.partner1_name, tenant!.partner2_name)}
+        names={coupleDisplayName(tenant.partner1_name, tenant.partner2_name)}
         city=""
         confirmed={confirmedCount ?? 0}
         guests={guestCount ?? 0}
@@ -68,7 +54,7 @@ export default async function AppDashboardPage() {
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-3xl text-wine">
-            {coupleDisplayName(tenant!.partner1_name, tenant!.partner2_name)}
+            {coupleDisplayName(tenant.partner1_name, tenant.partner2_name)}
           </h1>
           <p className="mt-1 text-wine/70">Site, convidados e presentes do casamento.</p>
         </div>
@@ -79,10 +65,10 @@ export default async function AppDashboardPage() {
           >
             Prévia
           </Link>
-          <PublishButton tenantId={tenant!.id} published={tenant!.published} />
-          {tenant!.published && (
+          <PublishButton tenantId={tenant.id} published={tenant.published} />
+          {tenant.published && (
             <Link
-              href={`/s/${tenant!.slug}`}
+              href={`/s/${tenant.slug}`}
               target="_blank"
               className="flex items-center gap-2 rounded-lg border border-wine/20 px-5 py-2.5 text-sm font-semibold text-wine"
             >
@@ -131,9 +117,9 @@ export default async function AppDashboardPage() {
 
       <div className="mt-8">
         <SharePanel
-          slug={tenant!.slug}
-          names={coupleDisplayName(tenant!.partner1_name, tenant.partner2_name)}
-          published={tenant!.published}
+          slug={tenant.slug}
+          names={coupleDisplayName(tenant.partner1_name, tenant.partner2_name)}
+          published={tenant.published}
         />
       </div>
     </div>

@@ -1,22 +1,15 @@
-import { createServiceClient } from "@/lib/supabase/admin";
+import { queryOne } from "@/lib/server/db";
 import type { SiteContent, Tenant } from "@/lib/types";
 import { isTemplateId } from "@/lib/wedding-theme";
 
 export async function loadPublishedSite(slug: string) {
   try {
-    const supabase = createServiceClient();
-    const { data: tenant } = await supabase
-      .from("tenants")
-      .select("*")
-      .eq("slug", slug)
-      .eq("published", true)
-      .single();
+    const tenant = await queryOne<Tenant>("select * from tenants where slug = $1 and published", [slug]);
     if (!tenant) return null;
-    const { data: site } = await supabase
-      .from("sites")
-      .select("*")
-      .eq("tenant_id", tenant.id)
-      .single();
+    const site = await queryOne<{ template_id: string; theme_color: string; content: SiteContent }>(
+      "select template_id, theme_color, content from sites where tenant_id = $1",
+      [tenant.id],
+    );
     const rawId = site?.template_id;
     return {
       tenant: tenant as Tenant,

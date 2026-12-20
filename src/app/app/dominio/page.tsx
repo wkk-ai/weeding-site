@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { getMyTenant, saveDomain } from "@/app/app/actions";
 import { PLANS } from "@/lib/constants";
 import type { PlanId } from "@/lib/constants";
 import type { Tenant } from "@/lib/types";
@@ -15,31 +15,16 @@ export default function DominioPage() {
 
   useEffect(() => {
     (async () => {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data } = await supabase.from("tenants").select("*").eq("user_id", user.id).single();
-      if (data) {
-        setTenant(data as Tenant);
-        setCustom(data.custom_domain ?? "");
-        setPassword(data.site_password ?? "");
-      }
+      const data = await getMyTenant();
+      setTenant(data);
+      setCustom(data.custom_domain ?? "");
+      setPassword(data.site_password ?? "");
     })();
   }, []);
 
   async function save() {
     if (!tenant) return;
-    const supabase = createClient();
-    await supabase
-      .from("tenants")
-      .update({
-        site_password: password || null,
-        custom_domain: custom || null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", tenant.id);
+    await saveDomain({ sitePassword: password, customDomain: custom });
     setMsg("Domínio salvo. Agora, no painel onde vocês compraram o domínio, apontem o CNAME para cname.vercel-dns.com.");
   }
 

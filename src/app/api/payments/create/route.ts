@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/admin";
+import { hasDatabase, query, queryOne } from "@/lib/server/db";
+import type { Gift, Tenant } from "@/lib/types";
 import { PLANS } from "@/lib/constants";
 import {
   createPixPayment,
@@ -29,35 +30,25 @@ export async function POST(request: Request) {
 
   const { slug, giftId, name, email, method } = parsed.data;
 
-  let supabase;
-  try {
-    supabase = createServiceClient();
-  } catch {
+  if (!hasDatabase()) {
     return NextResponse.json(
       { error: "Serviço de pagamento não configurado" },
       { status: 503 },
     );
   }
 
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("*")
-    .eq("slug", slug)
-    .eq("published", true)
-    .single();
+  const tenant = await queryOne<Tenant>("select * from tenants where slug = $1 and published", [slug]);
 
   if (!tenant) {
     return NextResponse.json({ error: "Site não encontrado" }, { status: 404 });
   }
 
-  const { data: gift } = await supabase
-    .from("gifts")
-    .select("*")
-    .eq("id", giftId)
-    .eq("tenant_id", tenant.id)
-    .single();
+  const gift = await queryOne<Gift>("select * from gifts where id = $1 and tenant_id = $2", [
+    giftId,
+    tenant.id,
+  ]);
 
-  if (!gift || gift.status === "funded") {
+  if (!gift || gift.status !== "active") {
     return NextResponse.json({ error: "Presente indisponível" }, { status: 400 });
   }
 
@@ -73,24 +64,24 @@ export async function POST(request: Request) {
   const processingFee = estimateProcessingFeeCents(amountCents, method);
   const amountReais = amountCents / 100;
 
-  const { data: transaction, error: txError } = await supabase
-    .from("transactions")
-    .insert({
-      tenant_id: tenant.id,
-      gift_id: giftId,
-      guest_name: name,
-      guest_email: email || null,
-      amount_cents: amountCents,
-      platform_fee_cents: platformFee,
-      processing_fee_cents: processingFee,
-      payment_method: method,
-      status: "pending",
-      message: parsed.data.message || null,
-    })
-    .select()
-    .single();
+  const [transaction] = await query<{ id: string }>(
+    `insert into transactions (tenant_id, gift_id, guest_name, guest_email, amount_cents,
+       platform_fee_cents, processing_fee_cents, payment_method, status, message)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', $9) returning id`,
+    [
+      tenant.id,
+      giftId,
+      name,
+      email || null,
+      amountCents,
+      platformFee,
+      processingFee,
+      method,
+      parsed.data.message || null,
+    ],
+  );
 
-  if (txError || !transaction) {
+  if (!transaction) {
     return NextResponse.json({ error: "Erro ao criar transação" }, { status: 500 });
   }
 
@@ -127,10 +118,10 @@ export async function POST(request: Request) {
             externalReference,
           });
 
-    await supabase
-      .from("transactions")
-      .update({ asaas_payment_id: payment.id })
-      .eq("id", transaction.id);
+    await query("update transactions set asaas_payment_id = $1 where id = $2", [
+      payment.id,
+      transaction.id,
+    ]);
 
     return NextResponse.json({
       pixCopiaECola: payment.pixCopiaECola,

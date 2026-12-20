@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { PLANS, type PlanId } from "@/lib/constants";
 import { PixQr } from "@/components/wedding/pix-qr";
 import { DEMO_PIX_CODE } from "@/lib/demo-data";
-import { createClient } from "@/lib/supabase/client";
+import { confirmDemoPlan } from "@/app/app/actions";
 
 function CheckoutInner() {
   const params = useSearchParams();
@@ -19,19 +19,7 @@ function CheckoutInner() {
   }, [plan.price, router]);
 
   async function confirmDemo() {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      await supabase
-        .from("tenants")
-        .update({
-          plan: plan.id,
-          plan_paid_at: new Date().toISOString(),
-        })
-        .eq("user_id", user.id);
-    }
+    await confirmDemoPlan(plan.id);
     setPaid(true);
     setTimeout(() => router.push("/app/planos"), 1200);
   }

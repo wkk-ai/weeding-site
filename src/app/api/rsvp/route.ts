@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/admin";
+import { query, queryOne } from "@/lib/server/db";
 import { z } from "zod";
 import { PLANS } from "@/lib/constants";
 
@@ -24,15 +24,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Dados inválidos" }, { status: 400 });
   }
 
-  const supabase = createServiceClient();
   const { slug, name, email, phone, rsvp_status, meal_choice, notes, plus_one, plus_one_name, party_size, kids } = parsed.data;
 
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("id, plan")
-    .eq("slug", slug)
-    .eq("published", true)
-    .single();
+  const tenant = await queryOne<{ id: string; plan: string }>(
+    "select id, plan from tenants where slug = $1 and published",
+    [slug],
+  );
 
   if (!tenant) {
     return NextResponse.json({ error: "Site não encontrado" }, { status: 404 });
@@ -40,35 +37,36 @@ export async function POST(request: Request) {
 
   const plan = PLANS[tenant.plan as keyof typeof PLANS];
 
-  const { count } = await supabase
-    .from("guests")
-    .select("*", { count: "exact", head: true })
-    .eq("tenant_id", tenant.id);
+  const counted = await queryOne<{ n: number }>(
+    "select count(*)::int as n from guests where tenant_id = $1",
+    [tenant.id],
+  );
 
-  if ((count ?? 0) >= plan.maxGuests) {
+  if ((counted?.n ?? 0) >= plan.maxGuests) {
     return NextResponse.json(
       { error: "Limite de convidados atingido para este plano" },
       { status: 403 },
     );
   }
 
-  const { error } = await supabase.from("guests").insert({
-    tenant_id: tenant.id,
-    name,
-    email: email || null,
-    phone: phone || null,
-    rsvp_status,
-    meal_choice: meal_choice || null,
-    notes: notes || null,
-    plus_one: plus_one ?? false,
-    plus_one_name: plus_one_name || null,
-    party_size: party_size ?? 1,
-    kids: kids ?? 0,
-  });
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  await query(
+    `insert into guests (tenant_id, name, email, phone, rsvp_status, meal_choice, notes,
+       plus_one, plus_one_name, party_size, kids)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [
+      tenant.id,
+      name,
+      email || null,
+      phone || null,
+      rsvp_status,
+      meal_choice || null,
+      notes || null,
+      plus_one ?? false,
+      plus_one_name || null,
+      party_size ?? 1,
+      kids ?? 0,
+    ],
+  );
 
   return NextResponse.json({ ok: true });
 }

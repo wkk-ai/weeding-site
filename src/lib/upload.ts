@@ -1,16 +1,11 @@
-import { createClient } from "@/lib/supabase/client";
+import { shrinkImage } from "@/lib/image";
 
+/** Envia uma foto do casal e devolve o endereço público dela. */
 export async function uploadWeddingPhoto(file: File) {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Não autenticado");
-  const path = `${user.id}/${Date.now()}-${file.name}`;
-  const { error } = await supabase.storage.from("wedding-photos").upload(path, file);
-  if (error) throw error;
-  const {
-    data: { publicUrl },
-  } = supabase.storage.from("wedding-photos").getPublicUrl(path);
-  return publicUrl;
+  const form = new FormData();
+  form.append("file", await shrinkImage(file));
+  const res = await fetch("/api/upload", { method: "POST", body: form });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.url) throw new Error(body?.error ?? "Não foi possível enviar a foto.");
+  return body.url as string;
 }
