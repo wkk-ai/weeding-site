@@ -1,5 +1,5 @@
 const BASE_URL =
-  process.env.ASAAS_API_URL ?? "https://sandbox.asaas.com/api/v3";
+  process.env.ASAAS_API_URL ?? "https://api-sandbox.asaas.com/v3";
 
 function headers() {
   const key = process.env.ASAAS_API_KEY;
@@ -85,6 +85,13 @@ export async function createCardPayment(data: {
       ...data,
     }),
   });
+}
+
+/** Código PIX copia e cola e imagem do QR de uma cobrança (a criação não devolve isso). */
+export async function getPixQrCode(paymentId: string) {
+  return asaasFetch<{ encodedImage: string; payload: string; expirationDate: string }>(
+    `/payments/${paymentId}/pixQrCode`,
+  );
 }
 
 export async function getPayment(id: string) {

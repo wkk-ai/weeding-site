@@ -6,6 +6,7 @@ import {
   createPixPayment,
   createCardPayment,
   createCustomer,
+  getPixQrCode,
   calculatePlatformFeeCents,
   estimateProcessingFeeCents,
 } from "@/lib/asaas";
@@ -123,8 +124,10 @@ export async function POST(request: Request) {
       transaction.id,
     ]);
 
+    const pix = method === "pix" ? await getPixQrCode(payment.id) : null;
+
     return NextResponse.json({
-      pixCopiaECola: payment.pixCopiaECola,
+      pixCopiaECola: pix?.payload,
       invoiceUrl: payment.invoiceUrl,
       paymentId: payment.id,
     });

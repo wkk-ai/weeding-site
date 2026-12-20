@@ -15,6 +15,17 @@ export async function POST(request: Request) {
   }
 
   const externalRef = payment?.externalReference;
+
+  // Pagamento de plano: "plan:<id do casal>:<plano>".
+  const planRef = typeof externalRef === "string" ? /^plan:([0-9a-f-]{36}):(essential|complete)$/i.exec(externalRef) : null;
+  if (planRef) {
+    await query(
+      "update tenants set plan = $1, plan_paid_at = now(), updated_at = now() where id = $2",
+      [planRef[2], planRef[1]],
+    );
+    return NextResponse.json({ ok: true });
+  }
+
   if (typeof externalRef !== "string" || !/^[0-9a-f-]{36}$/i.test(externalRef)) {
     return NextResponse.json({ ok: true });
   }
