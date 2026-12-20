@@ -1,31 +1,23 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireTenant } from "@/lib/server/tenant";
+import { query } from "@/lib/server/db";
+import type { Transaction } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { PLANS } from "@/lib/constants";
 
 export default async function FinanceiroPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { tenant } = await requireTenant();
 
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("*")
-    .eq("user_id", user!.id)
-    .single();
+  const transactions = await query<Transaction>(
+    "select * from transactions where tenant_id = $1 order by created_at desc",
+    [tenant.id],
+  );
 
-  const { data: transactions } = await supabase
-    .from("transactions")
-    .select("*")
-    .eq("tenant_id", tenant!.id)
-    .order("created_at", { ascending: false });
-
-  const confirmed = transactions?.filter((t) => t.status === "confirmed") ?? [];
+  const confirmed = transactions.filter((t) => t.status === "confirmed");
   const totalReceived =
     confirmed.reduce((s, t) => s + t.amount_cents - t.platform_fee_cents, 0);
   const totalFees = confirmed.reduce((s, t) => s + t.platform_fee_cents, 0);
 
-  const plan = PLANS[tenant!.plan as keyof typeof PLANS];
+  const plan = PLANS[tenant.plan as keyof typeof PLANS];
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -56,15 +48,15 @@ export default async function FinanceiroPage() {
       <section className="mt-8 rounded-xl border border-wine/12 bg-white p-6">
         <h2 className="font-semibold text-wine">Chave PIX para saque</h2>
         <p className="mt-2 text-sm text-wine/70">
-          {tenant!.pix_key
-            ? `PIX cadastrado: ${tenant!.pix_key}`
+          {tenant.pix_key
+            ? `PIX cadastrado: ${tenant.pix_key}`
             : "Cadastrem a chave PIX que vai receber o dinheiro dos presentes."}
         </p>
         <form action="/api/tenant/pix" method="post" className="mt-4 flex gap-3">
           <input
             name="pix_key"
             placeholder="Chave PIX (e-mail, CPF ou telefone)"
-            defaultValue={tenant!.pix_key ?? ""}
+            defaultValue={tenant.pix_key ?? ""}
             className="flex-1 rounded-lg border border-wine/20 px-4 py-2"
           />
           <button

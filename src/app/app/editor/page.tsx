@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { getEditorData, saveEditor } from "@/app/app/actions";
 import { defaultSiteContent } from "@/lib/utils";
 import { uploadWeddingPhoto } from "@/lib/upload";
 import { BuilderShell, type BuilderState } from "@/components/builder/builder-shell";
-import type { SiteContent, Tenant } from "@/lib/types";
+import type { SiteContent } from "@/lib/types";
 import { palettesFor, isTemplateId } from "@/lib/wedding-theme";
 
 export default function EditorPage() {
@@ -19,17 +19,9 @@ export default function EditorPage() {
 
   useEffect(() => {
     async function load() {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: t } = await supabase.from("tenants").select("*").eq("user_id", user.id).single();
-      if (!t) return;
-      const tenant = t as Tenant;
+      const { tenant, site } = await getEditorData();
       setTenantId(tenant.id);
       setPublished(tenant.published);
-      const { data: site } = await supabase.from("sites").select("*").eq("tenant_id", tenant.id).single();
       if (site) {
         setSiteId(site.id);
         const c = site.content as SiteContent;
@@ -61,27 +53,20 @@ export default function EditorPage() {
   async function save() {
     if (!state || !siteId || !tenantId) return;
     setSaving(true);
-    const supabase = createClient();
-    await supabase
-      .from("sites")
-      .update({
-        template_id: state.templateId,
-        theme_color: state.themeColor,
-        content: state.content,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", siteId);
-    await supabase
-      .from("tenants")
-      .update({
-        partner1_name: state.partner1,
-        partner2_name: state.partner2,
-        wedding_date: state.weddingDate,
-        site_password: state.sitePassword || null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", tenantId);
-    setStatus("Salvo");
+    try {
+      await saveEditor({
+        partner1: state.partner1,
+        partner2: state.partner2,
+        weddingDate: state.weddingDate,
+        sitePassword: state.sitePassword ?? "",
+        templateId: state.templateId,
+        themeColor: state.themeColor,
+        content: state.content as unknown as Record<string, unknown>,
+      });
+      setStatus("Salvo");
+    } catch {
+      setStatus("Não foi possível salvar. Confiram os nomes e a data e tentem de novo.");
+    }
     setSaving(false);
     setTimeout(() => setStatus(""), 2000);
   }

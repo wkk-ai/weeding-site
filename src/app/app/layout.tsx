@@ -1,27 +1,13 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { MobileNav, fullNav } from "@/components/app/mobile-nav";
-import { createClient } from "@/lib/supabase/server";
+import { requireTenant } from "@/lib/server/tenant";
 import { coupleDisplayName, formatDate } from "@/lib/utils";
 import { PLANS } from "@/lib/constants";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/login");
-
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("*")
-    .eq("user_id", user.id)
-    .single();
-
-  if (!tenant) redirect("/signup");
+  const { tenant } = await requireTenant();
 
   const plan = PLANS[tenant.plan as keyof typeof PLANS];
 

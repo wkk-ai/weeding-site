@@ -1,22 +1,18 @@
 export const dynamic = "force-dynamic";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireTenant } from "@/lib/server/tenant";
+import { queryOne } from "@/lib/server/db";
 import { WeddingSiteView } from "@/components/wedding/wedding-site";
 import type { SiteContent, Tenant } from "@/lib/types";
 import { defaultSiteContent } from "@/lib/utils";
 import { isTemplateId } from "@/lib/wedding-theme";
-import { redirect } from "next/navigation";
 
 export default async function PreviewPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const { data: tenant } = await supabase.from("tenants").select("*").eq("user_id", user.id).single();
-  if (!tenant) redirect("/signup");
-  const { data: site } = await supabase.from("sites").select("*").eq("tenant_id", tenant.id).single();
+  const { tenant } = await requireTenant();
+  const site = await queryOne<{ template_id: string; theme_color: string; content: SiteContent }>(
+    "select template_id, theme_color, content from sites where tenant_id = $1",
+    [tenant.id],
+  );
   const rawId = site?.template_id;
   const content = {
     ...defaultSiteContent(),

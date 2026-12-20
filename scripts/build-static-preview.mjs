@@ -10,6 +10,7 @@ const toDisable = [
   "src/app/api",
   "src/app/app",
   "src/app/s",
+  "src/proxy.ts",
 ];
 
 function disableRoutes() {
@@ -19,6 +20,7 @@ function disableRoutes() {
   for (const rel of toDisable) {
     const full = path.join(root, rel);
     if (!existsSync(full)) continue;
+    mkdirSync(path.dirname(path.join(disabledDir, rel)), { recursive: true });
     cpSync(full, path.join(disabledDir, rel), { recursive: true });
     rmSync(full, { recursive: true, force: true });
   }
@@ -58,10 +60,6 @@ try {
       NEXT_PUBLIC_APP_DOMAIN:
         process.env.NEXT_PUBLIC_APP_DOMAIN ??
         (isGitHubPages ? "wkk-ai.github.io" : "wedding.worldhealthshop.com"),
-      NEXT_PUBLIC_SUPABASE_URL:
-        process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://your-project.supabase.co",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY:
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "preview-mode",
     },
   });
 } finally {

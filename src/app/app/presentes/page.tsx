@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { addGift as addGiftAction, listGifts, removeGift as removeGiftAction } from "@/app/app/actions";
 import { formatCurrency } from "@/lib/utils";
 import { Plus, Trash2 } from "lucide-react";
 import { uploadWeddingPhoto } from "@/lib/upload";
@@ -9,7 +9,6 @@ import type { Gift } from "@/lib/types";
 
 export default function GiftsManagePage() {
   const [gifts, setGifts] = useState<Gift[]>([]);
-  const [tenantId, setTenantId] = useState("");
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const [description, setDescription] = useState("");
@@ -21,28 +20,7 @@ export default function GiftsManagePage() {
   }, []);
 
   async function loadGifts() {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data: tenant } = await supabase
-      .from("tenants")
-      .select("id")
-      .eq("user_id", user.id)
-      .single();
-
-    if (!tenant) return;
-    setTenantId(tenant.id);
-
-    const { data } = await supabase
-      .from("gifts")
-      .select("*")
-      .eq("tenant_id", tenant.id)
-      .order("sort_order");
-
-    setGifts((data as Gift[]) ?? []);
+    setGifts(await listGifts());
     setLoading(false);
   }
 
@@ -60,14 +38,11 @@ export default function GiftsManagePage() {
       }
     }
 
-    const supabase = createClient();
-    await supabase.from("gifts").insert({
-      tenant_id: tenantId,
+    await addGiftAction({
       title,
       description: description || null,
-      price_cents: priceCents,
-      sort_order: gifts.length,
-      photo_url,
+      priceCents,
+      photoUrl: photo_url,
     });
 
     setTitle("");
@@ -78,8 +53,7 @@ export default function GiftsManagePage() {
   }
 
   async function removeGift(id: string) {
-    const supabase = createClient();
-    await supabase.from("gifts").delete().eq("id", id);
+    await removeGiftAction(id);
     loadGifts();
   }
 

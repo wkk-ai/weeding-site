@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
+import { isAuthError } from "@neon/auth/next";
+import { shrinkImage } from "@/lib/image";
 import { Heart } from "lucide-react";
 import { slugify, defaultSiteContent, TEMPLATES } from "@/lib/utils";
 import { loadDraft, clearDraft } from "@/lib/criar-draft";
@@ -79,91 +81,83 @@ export default function SignupPage() {
       setError("Preencham o e-mail e a senha.");
       return;
     }
-    if (password.length < 6) {
-      setError("A senha precisa ter pelo menos 6 caracteres.");
+    if (password.length < 8) {
+      setError("A senha precisa ter pelo menos 8 caracteres.");
       return;
     }
     setLoading(true);
     setError("");
 
-    const supabase = createClient();
-
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-    });
-
-    if (authError) {
-      setError(authError.message);
+    // 1. O endereço do site ainda está livre?
+    const check = await fetch(`/api/tenant/slug?slug=${encodeURIComponent(slug)}`).catch(() => null);
+    const checkData = check?.ok ? await check.json() : null;
+    if (!checkData) {
+      setError("Não foi possível criar o site agora. Tentem de novo em alguns minutos.");
+      setLoading(false);
+      return;
+    }
+    if (!checkData.available) {
+      setError("Este endereço já está em uso. Escolham outro.");
       setLoading(false);
       return;
     }
 
-    if (!authData.user) {
-      setError("Não foi possível criar a conta. Tentem de novo em alguns minutos.");
-      setLoading(false);
-      return;
-    }
-
-    const { error: tenantError } = await supabase.from("tenants").insert({
-      user_id: authData.user.id,
-      slug,
-      partner1_name: partner1,
-      partner2_name: partner2,
-      wedding_date: weddingDate,
-      plan: "free",
-    });
-
-    if (tenantError) {
-      if (tenantError.code === "23505") {
-        setError("Este endereço já está em uso. Escolham outro.");
-      } else {
-        setError("Não foi possível criar o site. Tentem de novo em alguns minutos.");
+    // 2. Cria a conta (ou usa a que já está logada).
+    const session = await authClient.getSession().catch(() => null);
+    if (!session?.data?.user) {
+      try {
+        await authClient.signUp.email({
+          email,
+          password,
+          name: `${partner1.trim()} e ${partner2.trim()}`,
+        });
+      } catch (err) {
+        const code = isAuthError(err) ? err.code : "";
+        setError(
+          code === "user_already_exists" || code === "email_exists"
+            ? "Este e-mail já tem conta. Entrem pelo login."
+            : "Não foi possível criar a conta. Confiram o e-mail e tentem de novo.",
+        );
+        setLoading(false);
+        return;
       }
-      setLoading(false);
-      return;
     }
 
-    const { data: tenant } = await supabase
-      .from("tenants")
-      .select("id")
-      .eq("user_id", authData.user.id)
-      .single();
+    // 3. Cria o site do casal com o rascunho e a foto de capa.
+    const draft = loadDraft();
+    const content = {
+      ...defaultSiteContent(),
+      ...draft.content,
+      heroSubtitle,
+      gallery: draft.content.gallery?.filter((p) => p.url.startsWith("http")) ?? [],
+    };
+    if (content.coverPhotoUrl?.startsWith("data:")) content.coverPhotoUrl = "";
+    if (content.ceremony) content.ceremony.date = weddingDate;
+    if (content.reception) content.reception.date = weddingDate;
+    const tpl = TEMPLATES.find((t) => t.id === templateId) ?? TEMPLATES[0];
 
-    if (tenant) {
-      const draft = loadDraft();
-      const content = {
-        ...defaultSiteContent(),
-        ...draft.content,
-        heroSubtitle,
-        gallery: draft.content.gallery?.filter((p) => p.url.startsWith("http")) ?? [],
-      };
-      if (content.coverPhotoUrl?.startsWith("data:")) content.coverPhotoUrl = "";
-      if (content.ceremony) content.ceremony.date = weddingDate;
-      if (content.reception) content.reception.date = weddingDate;
-      const tpl = TEMPLATES.find((t) => t.id === templateId) ?? TEMPLATES[0];
-
-      if (coverFile) {
-        const path = `${authData.user.id}/cover-${Date.now()}-${coverFile.name}`;
-        const { error: upErr } = await supabase.storage
-          .from("wedding-photos")
-          .upload(path, coverFile);
-        if (!upErr) {
-          const {
-            data: { publicUrl },
-          } = supabase.storage.from("wedding-photos").getPublicUrl(path);
-          content.coverPhotoUrl = publicUrl;
-        }
-      }
-
-      await supabase.from("sites").insert({
-        tenant_id: tenant.id,
+    const form = new FormData();
+    form.append(
+      "data",
+      JSON.stringify({
+        slug,
+        partner1_name: partner1.trim(),
+        partner2_name: partner2.trim(),
+        wedding_date: weddingDate,
         template_id: templateId,
         theme_color: draft.site.themeColor || tpl.defaultColor,
         content,
-      });
-      clearDraft();
+      }),
+    );
+    if (coverFile) form.append("cover", await shrinkImage(coverFile));
+    const created = await fetch("/api/tenant/create", { method: "POST", body: form }).catch(() => null);
+    if (!created?.ok) {
+      const body = await created?.json().catch(() => null);
+      setError(body?.error ?? "Não foi possível criar o site. Tentem de novo em alguns minutos.");
+      setLoading(false);
+      return;
     }
+    clearDraft();
 
     router.push("/app");
     router.refresh();
@@ -307,7 +301,7 @@ export default function SignupPage() {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-wine/20 px-4 py-3 focus:border-wine focus:outline-none"

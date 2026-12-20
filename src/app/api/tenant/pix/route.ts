@@ -1,23 +1,20 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/server";
+import { query } from "@/lib/server/db";
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const user = await getUser();
   if (!user) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL("/login", request.url), 303);
   }
 
   const form = await request.formData();
-  const pixKey = form.get("pix_key") as string;
+  const pixKey = String(form.get("pix_key") ?? "").trim().slice(0, 140);
 
-  await supabase
-    .from("tenants")
-    .update({ pix_key: pixKey, updated_at: new Date().toISOString() })
-    .eq("user_id", user.id);
+  await query("update tenants set pix_key = $1, updated_at = now() where user_id = $2", [
+    pixKey || null,
+    user.id,
+  ]);
 
-  return NextResponse.redirect(new URL("/app/financeiro", request.url));
+  return NextResponse.redirect(new URL("/app/financeiro", request.url), 303);
 }

@@ -1,19 +1,10 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { requireTenant } from "@/lib/server/tenant";
 import { PLANS } from "@/lib/constants";
 import { Check } from "lucide-react";
 
 export default async function PlanosPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("plan")
-    .eq("user_id", user!.id)
-    .single();
+  const { tenant } = await requireTenant();
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -24,7 +15,7 @@ export default async function PlanosPage() {
 
       <div className="mt-10 grid gap-6 md:grid-cols-3">
         {Object.values(PLANS).map((plan) => {
-          const isCurrent = tenant?.plan === plan.id;
+          const isCurrent = tenant.plan === plan.id;
           return (
             <div
               key={plan.id}

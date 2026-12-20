@@ -3,7 +3,7 @@ import { loadPlan, type PlanState } from "@/lib/planning";
 /*
  * Marketplace de fornecedores (fases 2 a 4 do plano de negócios).
  * Tudo roda no navegador (localStorage) para funcionar na prévia estática do GitHub Pages.
- * A estrutura espelha supabase/migrations/004_marketplace.sql para a versão com servidor.
+ * A estrutura espelha db/schema.sql para a versão com servidor.
  * Fornecedores e preços daqui são FICTÍCIOS e aparecem sempre com o selo de exemplo.
  */
 
