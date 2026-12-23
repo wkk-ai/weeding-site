@@ -1,20 +1,15 @@
 import "server-only";
-import { neon, types, type CustomTypesConfig } from "@neondatabase/serverless";
+import { neon, types } from "@neondatabase/serverless";
 
-// Datas e horários voltam como texto (igual ao Supabase); bigint e numeric, como número.
-const TEXT = (v: string) => v;
-const OVERRIDES: Record<number, (v: string) => unknown> = {
-  1082: TEXT, // date
-  1114: TEXT, // timestamp
-  1184: TEXT, // timestamptz
-  1083: TEXT, // time
-  20: Number, // bigint
-  1700: Number, // numeric
-};
-const typeParsers: CustomTypesConfig = {
-  getTypeParser: (id, format) =>
-    OVERRIDES[id as number] ?? types.getTypeParser(id as number, format as "text" | "binary"),
-};
+// Datas voltam como texto ("2027-10-16") e horários em ISO, igual ao Supabase;
+// bigint e numeric, como número. Os parsers do driver são globais.
+const toIso = (v: string) => new Date(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")).toISOString();
+types.setTypeParser(1082, (v: string) => v); // date
+types.setTypeParser(1083, (v: string) => v); // time
+types.setTypeParser(1114, (v: string) => toIso(v + "Z")); // timestamp (sem fuso, tratado como UTC)
+types.setTypeParser(1184, toIso); // timestamptz
+types.setTypeParser(20, Number); // bigint
+types.setTypeParser(1700, Number); // numeric
 
 let client: ReturnType<typeof neon> | null = null;
 
@@ -23,7 +18,7 @@ export function db() {
   if (!client) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL não configurada");
-    client = neon(url, { types: typeParsers });
+    client = neon(url);
   }
   return client;
 }
