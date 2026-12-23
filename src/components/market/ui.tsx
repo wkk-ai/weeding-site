@@ -15,11 +15,13 @@ export interface MarketRemote {
   couple: { names: string; date: string } | null;
   myVendorId: string | null;
   verificationSent: boolean;
+  /** A chave do Asaas está configurada: parcelas, conta de recebimento e Pro de verdade. */
+  payments: boolean;
   vendors: Vendor[];
   threads: Thread[];
 }
 
-const offline: MarketRemote = { online: false, user: null, couple: null, myVendorId: null, verificationSent: false, vendors: [], threads: [] };
+const offline: MarketRemote = { online: false, user: null, couple: null, myVendorId: null, verificationSent: false, payments: false, vendors: [], threads: [] };
 
 export type MarketAction =
   | { type: "message"; text: string }
@@ -30,11 +32,13 @@ export type MarketAction =
   | { type: "sign"; name?: string }
   | { type: "review"; stars: number; quality: number; punctuality: number; value: number; service: number; text: string };
 
-async function postJson(url: string, body: unknown): Promise<{ ok: boolean; error?: string; id?: string }> {
+type PostResult = { ok: boolean; error?: string; id?: string; url?: string | null; pixCode?: string | null };
+
+async function postJson(url: string, body: unknown): Promise<PostResult> {
   try {
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    const data = (await res.json().catch(() => ({}))) as { error?: string; id?: string };
-    return res.ok ? { ok: true, id: data.id } : { ok: false, error: data.error ?? "Não deu certo. Tentem de novo." };
+    const data = (await res.json().catch(() => ({}))) as Omit<PostResult, "ok">;
+    return res.ok ? { ok: true, ...data } : { ...data, ok: false, error: data.error ?? "Não deu certo. Tentem de novo." };
   } catch {
     return { ok: false, error: "Sem conexão com o servidor. Tentem de novo." };
   }

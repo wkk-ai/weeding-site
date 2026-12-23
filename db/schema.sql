@@ -293,3 +293,11 @@ alter table public.vendor_reviews enable row level security;
 alter table public.planner_clients enable row level security;
 alter table public.day_plan_items enable row level security;
 alter table public.waitlist enable row level security;
+
+-- Pagamentos reais pelo Asaas: cliente do casal e do fornecedor, Plano Pro e link de cada parcela.
+alter table public.tenants add column if not exists asaas_customer_id text;
+alter table public.vendors add column if not exists asaas_customer_id text;
+alter table public.vendors add column if not exists pro_subscription_id text;
+alter table public.vendors add column if not exists pro_until timestamptz;
+alter table public.contract_installments add column if not exists pay_url text;
+alter table public.contract_installments add column if not exists pix_payload text;
