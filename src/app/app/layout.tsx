@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { SignOutButton } from "@/components/app/sign-out-button";
-import { MobileNav, fullNav } from "@/components/app/mobile-nav";
+import { MobileNav } from "@/components/app/mobile-nav";
+import { fullNav } from "@/components/app/nav-items";
 import { requireTenant } from "@/lib/server/tenant";
 import { coupleDisplayName, formatDate } from "@/lib/utils";
 import { PLANS } from "@/lib/constants";
@@ -55,10 +56,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
       <main className="flex-1 overflow-auto pb-20 md:pb-0">
-        <div className="border-b border-wine/10 bg-white px-6 py-4 md:hidden">
+        <div className="flex items-center justify-between border-b border-wine/10 bg-white px-6 py-4 md:hidden">
           <p className="font-display text-wine">
             {coupleDisplayName(tenant.partner1_name, tenant.partner2_name)}
           </p>
+          <SignOutButton />
         </div>
         <div className="p-6">{children}</div>
       </main>
