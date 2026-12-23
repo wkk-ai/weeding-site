@@ -30,7 +30,7 @@ import { Card, MarketShell, PageTitle, Stars, btnGold, btnLine, btnWine, field, 
 
 function Contratos() {
   const sp = useSearchParams();
-  const { m, persist, plan, ready, act } = useMarket();
+  const { m, persist, plan, ready, act, remote, refresh, postJson } = useMarket();
   const { flash, node } = useToast();
   const [sel, setSel] = useState<string | null>(sp.get("t"));
   const threads = m.threads;
@@ -80,7 +80,21 @@ function Contratos() {
               );
             })}
           </div>
-          {current ? <ThreadView key={current.id} t={current} m={m} update={update} flash={flash} plan={plan} /> : null}
+          {current ? <ThreadView
+              key={current.id}
+              t={current}
+              m={m}
+              update={update}
+              flash={flash}
+              plan={plan}
+              payments={remote.payments}
+              payReal={async (n, method, cpf) => {
+                const r = await postJson("/api/market/installments", { threadId: current.id, n, method, cpf });
+                await refresh();
+                if (!r.ok && !r.url) flash(r.error ?? "Não deu certo.");
+                else if (r.url && r.ok) window.open(r.url, "_blank", "noopener");
+              }}
+            /> : null}
         </div>
       )}
     </MarketShell>
@@ -93,7 +107,11 @@ function ThreadView({
   update,
   flash,
   plan,
+  payments,
+  payReal,
 }: {
+  payments: boolean;
+  payReal: (n: number, method: "pix" | "boleto" | "cartao", cpf: string) => Promise<void>;
   t: Thread;
   m: MarketState;
   update: (t: Thread, patch: Partial<Thread>, extra?: Partial<MarketState>, action?: MarketAction) => void;
@@ -105,12 +123,17 @@ function ThreadView({
   const [text, setText] = useState("");
   const [signName, setSignName] = useState(planNames.filter(Boolean).join(" e "));
   const [method, setMethod] = useState<PayMethod>("pix");
+  const [cpf, setCpf] = useState("");
+  const [paying, setPaying] = useState<number | null>(null);
   const [review, setReview] = useState({ stars: 5, quality: 5, punctuality: 5, value: 5, service: 5, text: "" });
   if (!v) return null;
   const pkg = v.packages.find((p) => p.id === t.proposal?.packageId);
   const total = contractTotal(t);
   const paid = paidTotal(t);
   const allPaid = total > 0 && paid >= total;
+  // Pagamento real: chave do Asaas configurada e fornecedor com conta de recebimento ligada.
+  const realPay = Boolean(t.remote && payments && v?.canReceive);
+  const methods = (Object.keys(PAYMENT_FEES) as PayMethod[]).filter((k) => !realPay || k !== "cartao_parcelado");
 
   const say = () => {
     if (!text.trim()) return;
@@ -140,10 +163,21 @@ function ThreadView({
     flash(c.signedVendor ? "Contrato assinado pelos dois lados." : "Contrato assinado. Falta a assinatura do fornecedor.");
   };
 
-  const pay = (n: number) => {
+  const pay = async (n: number) => {
     if (!t.contract) return;
     if (t.remote) {
-      flash("O pagamento a fornecedores de verdade ainda não está ligado.");
+      if (!realPay) {
+        flash("O pagamento a fornecedores de verdade ainda não está ligado.");
+        return;
+      }
+      const digits = cpf.replace(/\D/g, "");
+      if (digits.length !== 11 && digits.length !== 14) {
+        flash("Digitem o CPF de quem vai pagar.");
+        return;
+      }
+      setPaying(n);
+      await payReal(n, method === "cartao_parcelado" ? "cartao" : (method as "pix" | "boleto" | "cartao"), digits);
+      setPaying(null);
       return;
     }
     const installments = t.contract.installments.map((i) => (i.n === n ? { ...i, paid: true, paidAt: nowIso(), method } : i));
@@ -289,9 +323,11 @@ function ThreadView({
               {money(paid)} pagos de {money(total)}
             </p>
           </div>
-          {t.remote ? (
+          {t.remote && !realPay ? (
             <p className="mt-2 rounded-xl bg-cream p-3 text-sm text-wine/80">
-              O pagamento das parcelas pela plataforma ainda não está ligado para fornecedores de verdade. Por enquanto, combinem o pagamento direto com {v.name}.
+              {payments
+                ? `${v.name} ainda não ligou a conta de recebimento. Assim que ligar, as parcelas podem ser pagas aqui.`
+                : `O pagamento das parcelas pela plataforma ainda não está ligado. Por enquanto, combinem o pagamento direto com ${v.name}.`}
             </p>
           ) : !signed(t) ? (
             <p className="mt-2 text-sm text-wine/60">O pagamento fica disponível depois que os dois lados assinarem.</p>
@@ -299,13 +335,19 @@ function ThreadView({
           <label className="mt-3 block text-xs text-wine/60">
             Pagar com
             <select value={method} onChange={(e) => setMethod(e.target.value as PayMethod)} className={field}>
-              {(Object.keys(PAYMENT_FEES) as PayMethod[]).map((k) => (
+              {methods.map((k) => (
                 <option key={k} value={k}>
                   {PAYMENT_FEES[k].label}
                 </option>
               ))}
             </select>
           </label>
+          {realPay ? (
+            <label className="mt-3 block text-xs text-wine/60">
+              CPF de quem paga (o Asaas pede para emitir a cobrança)
+              <input inputMode="numeric" className={field} value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" />
+            </label>
+          ) : null}
           <ul className="mt-3 divide-y divide-wine/10">
             {t.contract.installments.map((i) => (
               <li key={i.n} className="flex items-center justify-between gap-3 py-3 text-sm">
@@ -320,9 +362,25 @@ function ThreadView({
                   <span className="font-semibold text-wine">{money(i.amount)}</span>
                   {i.paid ? (
                     <span className="text-xs font-semibold text-sage">pago</span>
+                  ) : i.payUrl ? (
+                    <span className="flex flex-col items-end gap-1">
+                      <a href={i.payUrl} target="_blank" rel="noopener noreferrer" className={btnGold}>
+                        Abrir cobrança
+                      </a>
+                      {i.pixCode ? (
+                        <button
+                          type="button"
+                          onClick={() => void navigator.clipboard.writeText(i.pixCode ?? "").then(() => flash("Pix copia e cola copiado."))}
+                          className="text-xs text-wine/70 underline"
+                        >
+                          Copiar Pix
+                        </button>
+                      ) : null}
+                      <span className="text-[11px] text-wine/50">Fica como pago quando o Asaas confirmar.</span>
+                    </span>
                   ) : (
-                    <button type="button" onClick={() => pay(i.n)} disabled={!signed(t) || t.remote} className={btnGold}>
-                      Pagar parcela
+                    <button type="button" onClick={() => void pay(i.n)} disabled={!signed(t) || (t.remote && !realPay) || paying === i.n} className={btnGold}>
+                      {paying === i.n ? "Gerando…" : "Pagar parcela"}
                     </button>
                   )}
                 </div>

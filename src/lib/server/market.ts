@@ -33,6 +33,7 @@ type VendorRow = {
   verified: boolean;
   pro: boolean;
   published: boolean;
+  asaas_wallet_id: string | null;
 };
 
 const cents = (reais: number) => Math.round(reais * 100);
@@ -139,6 +140,7 @@ export async function loadVendors(where: "published" | { userId: string } | { id
         ),
       demo: false,
       remote: true,
+      canReceive: Boolean(r.asaas_wallet_id),
     }),
   );
 }
@@ -211,6 +213,8 @@ export async function loadThreads(where: { tenantId?: string | null; vendorIds?:
         status: string;
         method: string | null;
         paid_at: string | null;
+        pay_url: string | null;
+        pix_payload: string | null;
       }>("select * from contract_installments where contract_id = any($1::uuid[]) order by n", [contractIds])
     : [];
 
@@ -260,6 +264,9 @@ export async function loadThreads(where: { tenantId?: string | null; vendorIds?:
                     amount: reais(i.amount_cents),
                     paid: i.status === "paga",
                     ...(i.paid_at ? { paidAt: i.paid_at } : {}),
+                    ...(i.method ? { method: i.method as Installment["method"] } : {}),
+                    ...(i.pay_url && i.status !== "paga" ? { payUrl: i.pay_url } : {}),
+                    ...(i.pix_payload && i.status !== "paga" ? { pixCode: i.pix_payload } : {}),
                   }),
                 ),
             },

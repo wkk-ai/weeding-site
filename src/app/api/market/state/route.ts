@@ -3,6 +3,7 @@ import { hasDatabase, queryOne } from "@/lib/server/db";
 import { hasAuthEnv } from "@/lib/auth/server";
 import { currentTenant } from "@/lib/server/tenant";
 import { loadThreads, loadVendors } from "@/lib/server/market";
+import { hasAsaas } from "@/lib/asaas";
 
 // Tudo que as telas do marketplace precisam do banco: fornecedores publicados,
 // a vitrine de quem está logado e os pedidos em que a pessoa é casal ou fornecedor.
@@ -29,6 +30,8 @@ export async function GET() {
     couple: tenant ? { names: `${tenant.partner1_name} e ${tenant.partner2_name}`, date: tenant.wedding_date ?? "" } : null,
     myVendorId: myVendor?.id ?? null,
     verificationSent: Boolean(verification?.refs),
+    // Pagamentos reais só quando a chave do Asaas está configurada no servidor.
+    payments: hasAsaas(),
     vendors,
     threads,
   });

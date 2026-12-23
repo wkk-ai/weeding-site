@@ -153,9 +153,14 @@ function Painel() {
         {tab === "pedidos" && <Pedidos me={me} mine={mine} open={openThread} setOpen={setOpenThread} updateThread={updateThread} flash={flash} />}
         {tab === "agenda" && <Agenda me={me} mine={mine} editMe={editMe} flash={flash} />}
         {tab === "pacotes" && <Pacotes me={me} editMe={editMe} flash={flash} />}
-        {tab === "recebimentos" && <Recebimentos mine={mine} />}
+        {tab === "recebimentos" && (
+          <>
+            {me.remote ? <ContaRecebimento me={me} payments={remote.payments} postJson={postJson} refresh={refresh} flash={flash} /> : null}
+            <Recebimentos mine={mine} />
+          </>
+        )}
         {tab === "desempenho" && <Desempenho me={me} mine={mine} />}
-        {tab === "pro" && <Pro me={me} editMe={editMe} flash={flash} />}
+        {tab === "pro" && <Pro me={me} editMe={editMe} flash={flash} payments={remote.payments} postJson={postJson} refresh={refresh} />}
       </div>
     </MarketShell>
   );
@@ -639,7 +644,126 @@ function Desempenho({ me, mine }: { me: Vendor; mine: Thread[] }) {
   );
 }
 
-function Pro({ me, editMe, flash }: { me: Vendor; editMe: (p: MarketState["vendorEdits"][string]) => void; flash: (s: string) => void }) {
+type PostJson = ReturnType<typeof useMarket>["postJson"];
+
+/** Conta onde o fornecedor recebe: subconta no Asaas. Só aparece para vitrine de verdade. */
+function ContaRecebimento({
+  me,
+  payments,
+  postJson,
+  refresh,
+  flash,
+}: {
+  me: Vendor;
+  payments: boolean;
+  postJson: PostJson;
+  refresh: () => Promise<void>;
+  flash: (s: string) => void;
+}) {
+  const [f, setF] = useState({
+    email: "",
+    mobilePhone: "",
+    incomeValue: 0,
+    companyType: "MEI" as "MEI" | "LIMITED" | "INDIVIDUAL" | "ASSOCIATION",
+    postalCode: "",
+    address: "",
+    addressNumber: "",
+    province: "",
+  });
+  const [busy, setBusy] = useState(false);
+  if (me.canReceive) {
+    return (
+      <Card className="mb-4">
+        <p className="text-sm font-semibold text-sage">Conta de recebimento ligada</p>
+        <p className="mt-1 text-sm text-wine/70">
+          As parcelas pagas pelos casais caem na sua conta no Asaas, já sem a comissão. Para sacar, termine o cadastro pelo e-mail que o Asaas mandou.
+        </p>
+      </Card>
+    );
+  }
+  if (!payments) {
+    return (
+      <Card className="mb-4">
+        <p className="text-sm text-wine/80">Os pagamentos pelo site ainda não foram ligados. Quando ligarmos, você cadastra aqui a conta onde recebe as parcelas.</p>
+      </Card>
+    );
+  }
+  const set = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
+  const save = async () => {
+    setBusy(true);
+    const r = await postJson("/api/market/vendor/payout", f);
+    setBusy(false);
+    if (!r.ok) return flash(r.error ?? "Não deu certo.");
+    await refresh();
+    flash("Conta criada. O Asaas vai mandar um e-mail para você terminar o cadastro.");
+  };
+  return (
+    <Card className="mb-4">
+      <p className="font-display text-2xl text-wine">Conta para receber as parcelas</p>
+      <p className="mt-1 text-sm text-wine/70">
+        Criamos uma conta sua no Asaas, com o CNPJ da vitrine. Cada parcela paga cai lá direto, já sem a comissão de {Math.round(COMMISSION * 100)}%.
+      </p>
+      <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+        <label className="text-xs text-wine/60">
+          E-mail da empresa
+          <input type="email" className={field} value={f.email} onChange={(e) => set({ email: e.target.value })} />
+        </label>
+        <label className="text-xs text-wine/60">
+          Celular com DDD
+          <input inputMode="tel" className={field} value={f.mobilePhone} onChange={(e) => set({ mobilePhone: e.target.value })} />
+        </label>
+        <label className="text-xs text-wine/60">
+          Faturamento por mês (R$)
+          <input type="number" className={field} value={f.incomeValue || ""} onChange={(e) => set({ incomeValue: Number(e.target.value) || 0 })} />
+        </label>
+        <label className="text-xs text-wine/60">
+          Tipo de empresa
+          <select className={field} value={f.companyType} onChange={(e) => set({ companyType: e.target.value as typeof f.companyType })}>
+            <option value="MEI">MEI</option>
+            <option value="LIMITED">Limitada (Ltda)</option>
+            <option value="INDIVIDUAL">Individual</option>
+            <option value="ASSOCIATION">Associação</option>
+          </select>
+        </label>
+        <label className="text-xs text-wine/60">
+          CEP
+          <input inputMode="numeric" className={field} value={f.postalCode} onChange={(e) => set({ postalCode: e.target.value })} />
+        </label>
+        <label className="text-xs text-wine/60">
+          Bairro
+          <input className={field} value={f.province} onChange={(e) => set({ province: e.target.value })} />
+        </label>
+        <label className="text-xs text-wine/60">
+          Rua
+          <input className={field} value={f.address} onChange={(e) => set({ address: e.target.value })} />
+        </label>
+        <label className="text-xs text-wine/60">
+          Número
+          <input className={field} value={f.addressNumber} onChange={(e) => set({ addressNumber: e.target.value })} />
+        </label>
+      </div>
+      <button type="button" onClick={() => void save()} disabled={busy} className={`mt-4 ${btnGold}`}>
+        {busy ? "Criando…" : "Criar conta de recebimento"}
+      </button>
+    </Card>
+  );
+}
+
+function Pro({
+  me,
+  editMe,
+  flash,
+  payments,
+  postJson,
+  refresh,
+}: {
+  me: Vendor;
+  editMe: (p: MarketState["vendorEdits"][string]) => void;
+  flash: (s: string) => void;
+  payments: boolean;
+  postJson: PostJson;
+  refresh: () => Promise<void>;
+}) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Card>
@@ -666,7 +790,18 @@ function Pro({ me, editMe, flash }: { me: Vendor; editMe: (p: MarketState["vendo
           type="button"
           onClick={() => {
             if (me.remote) {
-              flash("A assinatura do Plano Pro ainda não está ligada. Avisamos quando abrir.");
+              if (!payments) {
+                flash("A assinatura do Plano Pro ainda não está ligada. Avisamos quando abrir.");
+                return;
+              }
+              void postJson("/api/market/vendor/pro", { action: me.pro ? "cancel" : "subscribe" }).then(async (r) => {
+                await refresh();
+                if (!r.ok) return flash(r.error ?? "Não deu certo.");
+                if (r.url) {
+                  window.open(r.url, "_blank", "noopener");
+                  flash("Cobrança aberta em outra aba. O Pro liga quando o Asaas confirmar o pagamento.");
+                } else flash(me.pro ? "Plano grátis ativado. A assinatura foi cancelada." : "Assinatura criada.");
+              });
               return;
             }
             editMe({ pro: !me.pro });

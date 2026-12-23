@@ -134,6 +134,8 @@ export interface Vendor {
   createdByUser?: boolean;
   /** Fornecedor de verdade, guardado no banco (não fica no navegador). */
   remote?: boolean;
+  /** Já ligou a conta de recebimento no Asaas. */
+  canReceive?: boolean;
 }
 
 export type ThreadStatus = "pedido" | "proposta" | "visita" | "contrato" | "recusado";
@@ -151,6 +153,9 @@ export interface Installment {
   paid: boolean;
   paidAt?: string;
   method?: PayMethod;
+  /** Cobrança real já criada no Asaas (página de pagamento e Pix copia e cola). */
+  payUrl?: string;
+  pixCode?: string;
 }
 
 export interface Proposal {
