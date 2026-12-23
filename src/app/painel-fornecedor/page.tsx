@@ -28,7 +28,7 @@ import {
   newId,
 } from "@/lib/marketplace";
 import { Steps } from "@/components/market/steps";
-import { Card, MarketShell, PageTitle, Stars, btnGold, btnLine, btnWine, field, useMarket, useToast } from "@/components/market/ui";
+import { Card, MarketShell, PageTitle, Stars, btnGold, btnLine, btnWine, field, useMarket, useToast, type MarketAction } from "@/components/market/ui";
 
 type Tab = "pedidos" | "agenda" | "pacotes" | "recebimentos" | "desempenho" | "pro";
 
@@ -43,7 +43,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 function Painel() {
   const sp = useSearchParams();
-  const { m, persist, ready } = useMarket();
+  const { m, persist, ready, remote, act, refresh, postJson } = useMarket();
   const { flash, node } = useToast();
   const [tab, setTab] = useState<Tab>("pedidos");
   const [openThread, setOpenThread] = useState<string | null>(sp.get("t"));
@@ -55,15 +55,31 @@ function Painel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  const vendors = allVendors(m);
+  // Quem tem vitrine de verdade vê só a sua. Os outros veem os fornecedores de exemplo.
+  const vendors = allVendors(m).filter((v) => (remote.myVendorId ? v.id === remote.myVendorId : !v.remote));
   const me = vendors.find((v) => v.id === m.actingVendorId) ?? vendors[0];
   const mine = m.threads.filter((t) => t.vendorId === me.id);
 
-  const updateThread = (t: Thread, patch: Partial<Thread>) =>
+  const updateThread = (t: Thread, patch: Partial<Thread>, action?: MarketAction) => {
+    if (t.remote) {
+      if (action) void act(t.id, action).then((err) => err && flash(err));
+      return;
+    }
     persist({ ...m, threads: m.threads.map((x) => (x.id === t.id ? { ...x, ...patch } : x)) });
+  };
 
-  const editMe = (patch: MarketState["vendorEdits"][string]) =>
+  const editMe = (patch: MarketState["vendorEdits"][string]) => {
+    if (me.remote) {
+      const rest = { ...patch };
+      delete rest.pro;
+      void postJson("/api/market/vendor", rest).then(async (r) => {
+        if (!r.ok) flash(r.error ?? "Não deu certo. Tente de novo.");
+        await refresh();
+      });
+      return;
+    }
     persist({ ...m, vendorEdits: { ...m.vendorEdits, [me.id]: { ...(m.vendorEdits[me.id] ?? {}), ...patch } } });
+  };
 
   if (!ready) return <MarketShell role="fornecedor"><p className="pt-10 text-wine/60">Carregando…</p></MarketShell>;
 
@@ -72,6 +88,11 @@ function Painel() {
       {node}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle title={me.name} sub="Pedidos de orçamento, agenda, contratos e recebimentos da sua empresa." />
+        {me.remote ? (
+          <Link href={`/fornecedores/perfil?id=${me.id}`} className={btnLine}>
+            Ver minha vitrine
+          </Link>
+        ) : (
         <label className="text-xs text-wine/60">
           Ver o painel de outro fornecedor (demonstração)
           <select
@@ -86,7 +107,31 @@ function Painel() {
             ))}
           </select>
         </label>
+        )}
       </div>
+      {remote.online && !me.remote ? (
+        <Card className="mt-4">
+          <p className="text-sm text-wine/80">
+            Este é um painel de exemplo, com fornecedores fictícios.{" "}
+            {remote.user ? (
+              <Link href="/painel-fornecedor/cadastro" className="font-semibold underline">
+                Criar minha vitrine de verdade
+              </Link>
+            ) : (
+              <>
+                <Link href="/login?redirect=/painel-fornecedor" className="font-semibold underline">
+                  Entrar
+                </Link>{" "}
+                ou{" "}
+                <Link href="/painel-fornecedor/cadastro" className="font-semibold underline">
+                  criar minha vitrine
+                </Link>
+              </>
+            )}
+            .
+          </p>
+        </Card>
+      ) : null}
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => (
@@ -128,7 +173,7 @@ function Pedidos({
   mine: Thread[];
   open: string | null;
   setOpen: (id: string | null) => void;
-  updateThread: (t: Thread, patch: Partial<Thread>) => void;
+  updateThread: (t: Thread, patch: Partial<Thread>, action?: MarketAction) => void;
   flash: (s: string) => void;
 }) {
   if (!mine.length) {
@@ -194,7 +239,7 @@ const QUICK = [
   "Conseguimos ajustar o pacote ao orçamento de vocês.",
 ];
 
-function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; updateThread: (t: Thread, patch: Partial<Thread>) => void; flash: (s: string) => void }) {
+function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; updateThread: (t: Thread, patch: Partial<Thread>, action?: MarketAction) => void; flash: (s: string) => void }) {
   const fit = me.packages.filter((p) => !p.addon && p.unit !== "por_hora" && pkgFits(p, t.guests));
   const [pkgId, setPkgId] = useState(fit[0]?.id ?? me.packages[0]?.id ?? "");
   const pkg = me.packages.find((p) => p.id === pkgId);
@@ -207,7 +252,7 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
 
   const say = (msg: string) => {
     if (!msg.trim()) return;
-    updateThread(t, { messages: [...t.messages, { from: "fornecedor", text: msg.trim(), at: nowIso() }] });
+    updateThread(t, { messages: [...t.messages, { from: "fornecedor", text: msg.trim(), at: nowIso() }] }, { type: "message", text: msg.trim() });
     setText("");
   };
 
@@ -217,7 +262,7 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
       status: t.status === "visita" ? "visita" : "proposta",
       proposal: { packageId: pkg.id, total, validUntil: addDays(nowIso(), 15), depositPct: deposit / 100, installments: parts, note },
       messages: [...t.messages, { from: "fornecedor", text: `Proposta enviada: ${pkg.name}, ${money(total)}.`, at: nowIso() }],
-    });
+    }, { type: "propose", packageId: pkg.id, total, depositPct: deposit / 100, installments: parts, note });
     flash("Proposta enviada ao casal.");
   };
 
@@ -225,7 +270,7 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
     if (!t.contract) return;
     const c = { ...t.contract, signedVendor: me.name };
     if (c.signedCouple) c.signedAt = nowIso();
-    updateThread(t, { contract: c, messages: [...t.messages, { from: "sistema", text: `Contrato assinado por ${me.name}.`, at: nowIso() }] });
+    updateThread(t, { contract: c, messages: [...t.messages, { from: "sistema", text: `Contrato assinado por ${me.name}.`, at: nowIso() }] }, { type: "sign" });
     flash(c.signedCouple ? "Contrato assinado pelos dois lados. As parcelas começam a ser cobradas." : "Contrato assinado. Falta a assinatura do casal.");
   };
 
@@ -294,7 +339,7 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
             {t.status !== "visita" ? (
               <button
                 type="button"
-                onClick={() => updateThread(t, { status: "visita", messages: [...t.messages, { from: "fornecedor", text: "Podemos marcar uma visita ou degustação. Qual horário fica bom para vocês?", at: nowIso() }] })}
+                onClick={() => updateThread(t, { status: "visita", messages: [...t.messages, { from: "fornecedor", text: "Podemos marcar uma visita ou degustação. Qual horário fica bom para vocês?", at: nowIso() }] }, { type: "visit" })}
                 className={btnLine}
               >
                 Convidar para visita ou degustação
@@ -302,7 +347,7 @@ function Responder({ me, t, updateThread, flash }: { me: Vendor; t: Thread; upda
             ) : null}
             <button
               type="button"
-              onClick={() => updateThread(t, { status: "recusado", messages: [...t.messages, { from: "fornecedor", text: "Infelizmente não conseguimos atender este pedido.", at: nowIso() }] })}
+              onClick={() => updateThread(t, { status: "recusado", messages: [...t.messages, { from: "fornecedor", text: "Infelizmente não conseguimos atender este pedido.", at: nowIso() }] }, { type: "refuse" })}
               className={btnLine}
             >
               Recusar pedido
@@ -620,6 +665,10 @@ function Pro({ me, editMe, flash }: { me: Vendor; editMe: (p: MarketState["vendo
         <button
           type="button"
           onClick={() => {
+            if (me.remote) {
+              flash("A assinatura do Plano Pro ainda não está ligada. Avisamos quando abrir.");
+              return;
+            }
             editMe({ pro: !me.pro });
             flash(me.pro ? "Plano grátis ativado." : "Plano Pro ativado (demonstração, nada foi cobrado).");
           }}

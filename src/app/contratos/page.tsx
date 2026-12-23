@@ -22,20 +22,26 @@ import {
   type Review,
   type Thread,
   newId,
+  responseLabel,
 } from "@/lib/marketplace";
 import { Steps } from "@/components/market/steps";
 import type { PlanState } from "@/lib/planning";
-import { Card, MarketShell, PageTitle, Stars, btnGold, btnLine, btnWine, field, useMarket, useToast } from "@/components/market/ui";
+import { Card, MarketShell, PageTitle, Stars, btnGold, btnLine, btnWine, field, useMarket, useToast, type MarketAction } from "@/components/market/ui";
 
 function Contratos() {
   const sp = useSearchParams();
-  const { m, persist, plan, ready } = useMarket();
+  const { m, persist, plan, ready, act } = useMarket();
   const { flash, node } = useToast();
   const [sel, setSel] = useState<string | null>(sp.get("t"));
   const threads = m.threads;
   const current = threads.find((t) => t.id === sel) ?? threads[0];
 
-  const update = (t: Thread, patch: Partial<Thread>, extra?: Partial<MarketState>) => {
+  // Pedido de exemplo muda no aparelho; pedido com fornecedor de verdade muda no servidor (action).
+  const update = (t: Thread, patch: Partial<Thread>, extra?: Partial<MarketState>, action?: MarketAction) => {
+    if (t.remote) {
+      if (action) void act(t.id, action).then((err) => err && flash(err));
+      return;
+    }
     persist({ ...m, ...extra, threads: m.threads.map((x) => (x.id === t.id ? { ...x, ...patch } : x)) });
   };
 
@@ -90,7 +96,7 @@ function ThreadView({
 }: {
   t: Thread;
   m: MarketState;
-  update: (t: Thread, patch: Partial<Thread>, extra?: Partial<MarketState>) => void;
+  update: (t: Thread, patch: Partial<Thread>, extra?: Partial<MarketState>, action?: MarketAction) => void;
   flash: (s: string) => void;
   plan: PlanState;
 }) {
@@ -108,7 +114,7 @@ function ThreadView({
 
   const say = () => {
     if (!text.trim()) return;
-    update(t, { messages: [...t.messages, { from: "casal", text: text.trim(), at: nowIso() }] });
+    update(t, { messages: [...t.messages, { from: "casal", text: text.trim(), at: nowIso() }] }, undefined, { type: "message", text: text.trim() });
     setText("");
   };
 
@@ -118,24 +124,28 @@ function ThreadView({
       status: "contrato",
       contract: { installments: buildInstallments(t.proposal.total, t.proposal.depositPct, t.proposal.installments, t.date) },
       messages: [...t.messages, { from: "sistema", text: "Proposta aceita. O contrato está pronto para assinatura.", at: nowIso() }],
-    });
+    }, undefined, { type: "accept" });
     flash("Contrato pronto. Depois que vocês assinarem, o fornecedor assina.");
   };
 
   const refuse = () => {
-    update(t, { status: "recusado", messages: [...t.messages, { from: "sistema", text: "O casal recusou a proposta.", at: nowIso() }] });
+    update(t, { status: "recusado", messages: [...t.messages, { from: "sistema", text: "O casal recusou a proposta.", at: nowIso() }] }, undefined, { type: "refuse" });
   };
 
   const sign = () => {
     if (!signName.trim() || !t.contract) return;
     const c = { ...t.contract, signedCouple: signName.trim() };
     if (c.signedVendor) c.signedAt = nowIso();
-    update(t, { contract: c, messages: [...t.messages, { from: "sistema", text: `Contrato assinado por ${signName.trim()}.`, at: nowIso() }] });
+    update(t, { contract: c, messages: [...t.messages, { from: "sistema", text: `Contrato assinado por ${signName.trim()}.`, at: nowIso() }] }, undefined, { type: "sign", name: signName.trim() });
     flash(c.signedVendor ? "Contrato assinado pelos dois lados." : "Contrato assinado. Falta a assinatura do fornecedor.");
   };
 
   const pay = (n: number) => {
     if (!t.contract) return;
+    if (t.remote) {
+      flash("O pagamento a fornecedores de verdade ainda não está ligado.");
+      return;
+    }
     const installments = t.contract.installments.map((i) => (i.n === n ? { ...i, paid: true, paidAt: nowIso(), method } : i));
     update(t, { contract: { ...t.contract, installments } });
     flash("Parcela paga (demonstração, nada foi cobrado).");
@@ -154,7 +164,7 @@ function ThreadView({
       date: nowIso().slice(0, 10),
       verified: true,
     };
-    update(t, { reviewed: true }, { reviewsAdded: { ...m.reviewsAdded, [v.id]: [r, ...(m.reviewsAdded[v.id] ?? [])] } });
+    update(t, { reviewed: true }, { reviewsAdded: { ...m.reviewsAdded, [v.id]: [r, ...(m.reviewsAdded[v.id] ?? [])] } }, { type: "review", ...review, text: review.text.trim() });
     flash("Avaliação publicada.");
   };
 
@@ -181,7 +191,7 @@ function ThreadView({
       {t.status === "pedido" ? (
         <Card>
           <p className="text-sm text-wine/70">
-            Aguardando a proposta. {v.name} costuma responder em {v.responseHours}h.
+            Aguardando a proposta. {v.name} {responseLabel(v)}.
           </p>
           <p className="mt-2 text-xs text-wine/50">
             Nesta demonstração, vocês podem responder no lugar do fornecedor:{" "}
@@ -213,7 +223,7 @@ function ThreadView({
                   update(t, {
                     status: "visita",
                     messages: [...t.messages, { from: "casal", text: "Podemos marcar uma visita ou degustação?", at: nowIso() }],
-                  })
+                  }, undefined, { type: "visit" })
                 }
                 className={btnLine}
               >
@@ -231,7 +241,7 @@ function ThreadView({
         <Card>
           <p className="text-sm font-semibold text-wine">Contrato</p>
           <div className="mt-2 max-h-56 space-y-2 overflow-auto rounded-xl bg-cream p-4 text-xs text-wine/80">
-            {contractText(t, v, plan).map((line) => (
+            {(t.contractBody ?? contractText(t, v, plan)).map((line) => (
               <p key={line}>{line}</p>
             ))}
           </div>
@@ -246,9 +256,13 @@ function ThreadView({
               ) : (
                 <span className="text-wine/60">
                   pendente.{" "}
-                  <Link href={`/painel-fornecedor?v=${v.id}&t=${t.id}`} className="underline">
-                    Assinar como fornecedor (demonstração)
-                  </Link>
+                  {t.remote ? (
+                    `${v.name} assina pelo painel do fornecedor.`
+                  ) : (
+                    <Link href={`/painel-fornecedor?v=${v.id}&t=${t.id}`} className="underline">
+                      Assinar como fornecedor (demonstração)
+                    </Link>
+                  )}
                 </span>
               )}
             </p>
@@ -275,7 +289,13 @@ function ThreadView({
               {money(paid)} pagos de {money(total)}
             </p>
           </div>
-          {!signed(t) ? <p className="mt-2 text-sm text-wine/60">O pagamento fica disponível depois que os dois lados assinarem.</p> : null}
+          {t.remote ? (
+            <p className="mt-2 rounded-xl bg-cream p-3 text-sm text-wine/80">
+              O pagamento das parcelas pela plataforma ainda não está ligado para fornecedores de verdade. Por enquanto, combinem o pagamento direto com {v.name}.
+            </p>
+          ) : !signed(t) ? (
+            <p className="mt-2 text-sm text-wine/60">O pagamento fica disponível depois que os dois lados assinarem.</p>
+          ) : null}
           <label className="mt-3 block text-xs text-wine/60">
             Pagar com
             <select value={method} onChange={(e) => setMethod(e.target.value as PayMethod)} className={field}>
@@ -301,7 +321,7 @@ function ThreadView({
                   {i.paid ? (
                     <span className="text-xs font-semibold text-sage">pago</span>
                   ) : (
-                    <button type="button" onClick={() => pay(i.n)} disabled={!signed(t)} className={btnGold}>
+                    <button type="button" onClick={() => pay(i.n)} disabled={!signed(t) || t.remote} className={btnGold}>
                       Pagar parcela
                     </button>
                   )}
@@ -315,7 +335,7 @@ function ThreadView({
         </Card>
       ) : null}
 
-      {allPaid && !t.reviewed ? (
+      {(t.remote ? signed(t) : allPaid) && !t.reviewed ? (
         <Card>
           <p className="font-display text-2xl text-wine">Como foi o serviço?</p>
           <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-wine/60 md:grid-cols-5">

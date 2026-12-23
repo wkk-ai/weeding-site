@@ -5,33 +5,107 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Heart, Star } from "lucide-react";
 import { emptyPlan, loadPlan, type PlanState } from "@/lib/planning";
-import { emptyMarket, loadMarket, saveMarket, type MarketState } from "@/lib/marketplace";
+import { emptyMarket, loadMarket, saveMarket, type MarketState, type Thread, type Vendor } from "@/lib/marketplace";
+
+/** O que veio do banco: fornecedores de verdade e os pedidos de quem está logado. */
+export interface MarketRemote {
+  /** true quando o servidor respondeu (no site publicado; na prévia estática fica false). */
+  online: boolean;
+  user: { email: string; name: string } | null;
+  couple: { names: string; date: string } | null;
+  myVendorId: string | null;
+  verificationSent: boolean;
+  vendors: Vendor[];
+  threads: Thread[];
+}
+
+const offline: MarketRemote = { online: false, user: null, couple: null, myVendorId: null, verificationSent: false, vendors: [], threads: [] };
+
+export type MarketAction =
+  | { type: "message"; text: string }
+  | { type: "visit" }
+  | { type: "refuse" }
+  | { type: "propose"; packageId?: string; total: number; depositPct: number; installments: number; note: string }
+  | { type: "accept" }
+  | { type: "sign"; name?: string }
+  | { type: "review"; stars: number; quality: number; punctuality: number; value: number; service: number; text: string };
+
+async function postJson(url: string, body: unknown): Promise<{ ok: boolean; error?: string; id?: string }> {
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const data = (await res.json().catch(() => ({}))) as { error?: string; id?: string };
+    return res.ok ? { ok: true, id: data.id } : { ok: false, error: data.error ?? "Não deu certo. Tentem de novo." };
+  } catch {
+    return { ok: false, error: "Sem conexão com o servidor. Tentem de novo." };
+  }
+}
 
 export function useMarket() {
-  const [m, setM] = useState<MarketState>(emptyMarket);
+  const [local, setLocal] = useState<MarketState>(emptyMarket);
   const [plan, setPlan] = useState<PlanState>(emptyPlan);
+  const [remote, setRemote] = useState<MarketRemote>(offline);
   const [ready, setReady] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch("/api/market/state", { cache: "no-store" });
+      if (!res.ok) return setRemote(offline);
+      const data = (await res.json()) as MarketRemote & { ok: boolean };
+      setRemote(data.ok ? { ...data, online: true } : offline);
+    } catch {
+      setRemote(offline);
+    }
+  }, []);
 
   useEffect(() => {
     // localStorage só existe no navegador; ler aqui evita diferença entre o HTML estático e o cliente.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setM(loadMarket());
+    setLocal(loadMarket());
     setPlan(loadPlan());
-    setReady(true);
+    // O banco é lido em seguida; a tela só aparece quando os dois chegaram, para não piscar.
+    void refresh().finally(() => setReady(true));
     const onStorage = () => {
-      setM(loadMarket());
+      setLocal(loadMarket());
       setPlan(loadPlan());
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  }, [refresh]);
 
-  const persist = useCallback((next: MarketState) => {
-    setM(next);
-    saveMarket(next);
-  }, []);
+  // Junta o que está no aparelho (exemplos) com o que está no banco (de verdade).
+  const m: MarketState = {
+    ...local,
+    customVendors: [...local.customVendors, ...remote.vendors],
+    threads: [...remote.threads, ...local.threads],
+    actingVendorId: remote.myVendorId ?? local.actingVendorId,
+  };
 
-  return { m, persist, plan, ready };
+  const persist = useCallback(
+    (next: MarketState) => {
+      // Só o que é do aparelho volta para o localStorage; o que é do banco muda pelo servidor.
+      const own: MarketState = {
+        ...next,
+        customVendors: next.customVendors.filter((v) => !v.remote),
+        threads: next.threads.filter((t) => !t.remote),
+        actingVendorId: remote.myVendorId && next.actingVendorId === remote.myVendorId ? local.actingVendorId : next.actingVendorId,
+      };
+      setLocal(own);
+      saveMarket(own);
+    },
+    [remote.myVendorId, local.actingVendorId],
+  );
+
+  /** Um passo num pedido do banco. Devolve a mensagem de erro, ou "" se deu certo. */
+  const act = useCallback(
+    async (threadId: string, action: MarketAction) => {
+      const r = await postJson(`/api/market/threads/${threadId}`, action);
+      await refresh();
+      return r.ok ? "" : (r.error ?? "Não deu certo.");
+    },
+    [refresh],
+  );
+
+  return { m, persist, plan, ready, remote, refresh, act, postJson };
 }
 
 export function useToast() {
