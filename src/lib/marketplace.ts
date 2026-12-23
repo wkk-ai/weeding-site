@@ -132,6 +132,8 @@ export interface Vendor {
   reviews: Review[];
   demo: boolean;
   createdByUser?: boolean;
+  /** Fornecedor de verdade, guardado no banco (não fica no navegador). */
+  remote?: boolean;
 }
 
 export type ThreadStatus = "pedido" | "proposta" | "visita" | "contrato" | "recusado";
@@ -181,6 +183,10 @@ export interface Thread {
   contract?: Contract;
   reviewed?: boolean;
   plannerId?: string;
+  /** Pedido guardado no banco, com fornecedor de verdade. Muda só pelo servidor. */
+  remote?: boolean;
+  /** Texto do contrato guardado no banco no momento do aceite. */
+  contractBody?: string[];
 }
 
 export interface PlannerCouple {
@@ -646,6 +652,16 @@ export function allVendors(m: MarketState): Vendor[] {
 
 export function vendorById(m: MarketState, id: string) {
   return allVendors(m).find((v) => v.id === id);
+}
+
+/** Fornecedor novo de verdade ainda não tem pedido respondido: não inventar tempo de resposta. */
+export function hasResponseStats(v: Vendor) {
+  return !v.remote || v.responseRate > 0;
+}
+
+export function responseLabel(v: Vendor) {
+  if (!hasResponseStats(v)) return "vitrine nova, tempo de resposta ainda não medido";
+  return v.responseHours < 1 ? "costuma responder em menos de 1h" : `costuma responder em ${v.responseHours}h`;
 }
 
 /* ---------- preço ---------- */

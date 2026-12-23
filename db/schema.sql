@@ -144,6 +144,7 @@ create table if not exists public.vendors (
   pricing text not null default 'completo' check (pricing in ('completo','a_partir')),
   about text,
   instagram text,
+  verification_refs text,
   photo_url text,
   verified boolean not null default false,
   pro boolean not null default false,
@@ -163,7 +164,8 @@ create table if not exists public.vendor_packages (
   min_guests integer,
   max_guests integer,
   includes text[] not null default '{}',
-  position integer not null default 0
+  position integer not null default 0,
+  addon boolean not null default false
 );
 
 create table if not exists public.vendor_blocked_dates (
@@ -273,6 +275,7 @@ create table if not exists public.waitlist (
 
 alter table public.guests add column if not exists checked_in_at timestamptz;
 
+create unique index if not exists vendors_user_uidx on public.vendors (user_id);
 create index if not exists vendors_search_idx on public.vendors (city, category) where published;
 create index if not exists threads_vendor_idx on public.quote_threads (vendor_id, status);
 create index if not exists threads_tenant_idx on public.quote_threads (tenant_id);

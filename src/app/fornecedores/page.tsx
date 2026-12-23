@@ -22,6 +22,8 @@ import {
   unitLabel,
   type CategoryId,
   type Vendor,
+  hasResponseStats,
+  responseLabel,
 } from "@/lib/marketplace";
 import { MarketShell, Stars, btnGold, btnLine, btnWine, useMarket, useToast } from "@/components/market/ui";
 
@@ -57,7 +59,7 @@ function Busca() {
       relevancia: (a, b) => rankScore(b) - rankScore(a),
       preco: (a, b) => fromPrice(a, guests) - fromPrice(b, guests),
       avaliacao: (a, b) => avgStars(b) - avgStars(a),
-      resposta: (a, b) => a.responseHours - b.responseHours,
+      resposta: (a, b) => (hasResponseStats(a) ? a.responseHours : 999) - (hasResponseStats(b) ? b.responseHours : 999),
     };
     return vs.sort(by[sort]);
   }, [m, city, cat, guests, onlyFree, onlyPrice, max, sort, date]);
@@ -263,6 +265,7 @@ function VendorCard({
           <div>
             <p className="text-xs text-wine/50">
               {categoryOf(v.category).label}, {v.district}
+              {v.demo ? <span className="ml-1 rounded bg-cream px-1.5 py-0.5 text-[10px] uppercase tracking-wide">exemplo</span> : null}
             </p>
             <Link href={`/fornecedores/perfil?id=${v.id}`} className="font-display text-xl text-wine">
               {v.name}
@@ -273,7 +276,7 @@ function VendorCard({
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <Stars value={avgStars(v)} count={v.reviews.length} />
           <span className="inline-flex items-center gap-1 text-xs text-wine/60">
-            <Clock className="h-3.5 w-3.5" /> costuma responder em {v.responseHours}h
+            <Clock className="h-3.5 w-3.5" /> {responseLabel(v)}
           </span>
         </div>
         <p className="mt-3 text-xs text-wine/50">
@@ -301,7 +304,7 @@ function CompareSheet({ vendors, guests, date, onClose }: { vendors: Vendor[]; g
     { label: "Tipo de preço", get: (v) => (v.pricing === "completo" ? "Completo" : "A partir de") },
     { label: "Data livre", get: (v) => (isFree(v, date) ? "Sim" : "Não") },
     { label: "Avaliação", get: (v) => <Stars value={avgStars(v)} count={v.reviews.length} /> },
-    { label: "Tempo de resposta", get: (v) => `${v.responseHours}h` },
+    { label: "Tempo de resposta", get: (v) => (hasResponseStats(v) ? `${v.responseHours}h` : "Ainda não medido") },
     { label: "Verificado", get: (v) => (v.verified ? "Sim" : "Não") },
     { label: "Capacidade", get: (v) => (v.capacityMax >= 9999 ? "Sem limite" : `${v.capacityMin} a ${v.capacityMax} convidados`) },
     {

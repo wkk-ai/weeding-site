@@ -19,6 +19,8 @@ import {
   vendorById,
   type Thread,
   newId,
+  hasResponseStats,
+  responseLabel,
 } from "@/lib/marketplace";
 import { Card, MarketShell, Stars, btnGold, btnLine, field, useMarket, useToast } from "@/components/market/ui";
 
@@ -26,7 +28,8 @@ function Perfil() {
   const sp = useSearchParams();
   const router = useRouter();
   const id = sp.get("id") ?? "";
-  const { m, persist, plan, ready } = useMarket();
+  const { m, persist, plan, ready, remote, refresh, postJson } = useMarket();
+  const [sending, setSending] = useState(false);
   const { flash, node } = useToast();
   const v = vendorById(m, id);
   const [guestsRaw, setGuests] = useState<number | null>(null);
@@ -56,12 +59,42 @@ function Perfil() {
   const crit = (k: "quality" | "punctuality" | "value" | "service") =>
     v.reviews.length ? v.reviews.reduce((s, r) => s + r[k], 0) / v.reviews.length : 0;
 
-  const send = () => {
+  const send = async () => {
     if (!isFree(v, date)) {
       flash("Este fornecedor já tem compromisso nesta data. Escolham outra data ou outro fornecedor.");
       return;
     }
     const pkg = v.packages.find((p) => p.id === pkgId);
+    if (v.remote) {
+      // Fornecedor de verdade: o pedido vai para o banco e o fornecedor vê no painel dele.
+      if (!remote.user) {
+        router.push(`/login?redirect=${encodeURIComponent(`/fornecedores/perfil?id=${v.id}`)}`);
+        return;
+      }
+      if (!remote.couple) {
+        flash("Para pedir orçamento a um fornecedor de verdade, criem antes o site do casal.");
+        router.push("/signup");
+        return;
+      }
+      setSending(true);
+      const r = await postJson("/api/market/threads", {
+        vendorId: v.id,
+        guests,
+        date,
+        budget,
+        style,
+        packageName: pkg?.name ?? "",
+        message: msg,
+      });
+      setSending(false);
+      if (!r.ok || !r.id) {
+        flash(r.error ?? "Não deu certo. Tentem de novo.");
+        return;
+      }
+      await refresh();
+      router.push(`/contratos?t=${r.id}`);
+      return;
+    }
     const t: Thread = {
       id: newId("t"),
       vendorId: v.id,
@@ -96,6 +129,7 @@ function Perfil() {
           <img src={asset(v.photo)} alt="" className="h-64 w-full rounded-xl object-cover md:h-80" />
           <p className="mt-4 text-xs text-wine/50">
             {cat.label} em {v.district}, {cityOf(v.city).label}
+            {v.demo ? <span className="ml-1 rounded bg-cream px-1.5 py-0.5 text-[10px] uppercase tracking-wide">fornecedor de exemplo</span> : null}
           </p>
           <h1 className="mt-1 flex items-center gap-2 font-display text-4xl text-wine">
             {v.name}
@@ -104,7 +138,7 @@ function Perfil() {
           <div className="mt-2 flex flex-wrap items-center gap-4">
             <Stars value={stars} count={v.reviews.length} />
             <span className="inline-flex items-center gap-1 text-sm text-wine/60">
-              <Clock className="h-4 w-4" /> costuma responder em {v.responseHours}h e responde {Math.round(v.responseRate * 100)}% dos pedidos
+              <Clock className="h-4 w-4" /> {hasResponseStats(v) ? `${responseLabel(v)} e responde ${Math.round(v.responseRate * 100)}% dos pedidos` : responseLabel(v)}
             </span>
           </div>
           <p className="mt-3 text-wine/80">{v.about}</p>
@@ -123,7 +157,7 @@ function Perfil() {
                     <div>
                       <input type="radio" name="pkg" className="mr-2" checked={pkgId === p.id} onChange={() => setPkgId(p.id)} />
                       <strong className="text-wine">{p.name}</strong>
-                      <p className="mt-1 text-sm text-wine/60">Inclui: {p.includes.join(", ")}.</p>
+                      {p.includes.length ? <p className="mt-1 text-sm text-wine/60">Inclui: {p.includes.join(", ")}.</p> : null}
                       {!fits ? (
                         <p className="mt-1 text-xs text-wine">
                           Atende de {p.minGuests ?? 0} a {p.maxGuests ?? "qualquer número de"} convidados
@@ -223,8 +257,8 @@ function Perfil() {
                     No orçamento de vocês, {cat.label.toLowerCase()} tem {money(budget)} previstos.
                   </p>
                 ) : null}
-                <button type="button" onClick={send} className={`mt-4 w-full ${btnGold}`}>
-                  Pedir orçamento
+                <button type="button" onClick={send} disabled={sending} className={`mt-4 w-full ${btnGold}`}>
+                  {sending ? "Enviando…" : "Pedir orçamento"}
                 </button>
                 <p className="mt-2 text-xs text-wine/50">
                   O telefone de vocês só é passado ao fornecedor se vocês aceitarem a proposta.

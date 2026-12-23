@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { isAuthError } from "@neon/auth/next";
+import { authClient } from "@/lib/auth/client";
 import { CATEGORIES, CITIES, newId, nowIso, type CategoryId, type PriceUnit, type Vendor } from "@/lib/marketplace";
 import { Card, MarketShell, PageTitle, btnGold, field, useMarket, useToast } from "@/components/market/ui";
 
@@ -24,7 +27,12 @@ function validCnpj(raw: string) {
 
 export default function CadastroPage() {
   const router = useRouter();
-  const { m, persist } = useMarket();
+  const { m, persist, remote, refresh, postJson } = useMarket();
+  const [acc, setAcc] = useState({ email: "", password: "" });
+  const [saving, setSaving] = useState(false);
+  // No site publicado a vitrine vai para o banco e precisa de conta; na prévia fica no aparelho.
+  const real = remote.online;
+  const needAccount = real && !remote.user;
   const { flash, node } = useToast();
   const [f, setF] = useState({
     name: "",
@@ -49,13 +57,59 @@ export default function CadastroPage() {
     cnpj: !validCnpj(f.cnpj),
     district: !f.district.trim(),
     pkg: !f.pkgName.trim() || f.pkgPrice <= 0,
+    email: needAccount && !/^\S+@\S+\.\S+$/.test(acc.email.trim()),
+    password: needAccount && acc.password.length < 8,
   };
   const bad = Object.values(errors).some(Boolean);
+
+  const saveReal = async () => {
+    setSaving(true);
+    try {
+      if (needAccount) {
+        try {
+          await authClient.signUp.email({ email: acc.email.trim(), password: acc.password, name: f.name.trim() });
+        } catch (err) {
+          const code = isAuthError(err) ? err.code : "";
+          flash(
+            code === "user_already_exists" || code === "email_exists"
+              ? "Este e-mail já tem conta. Entre primeiro e volte para esta página."
+              : "Não foi possível criar a conta. Confira o e-mail e tente de novo.",
+          );
+          return;
+        }
+      }
+      const r = await postJson("/api/market/vendor", {
+        name: f.name.trim(),
+        cnpj: onlyDigits(f.cnpj),
+        category: f.category,
+        city: f.city,
+        district: f.district.trim(),
+        capacityMin: f.capacityMin,
+        capacityMax: f.capacityMax || 9999,
+        about: f.about.trim(),
+        instagram: f.instagram.trim(),
+        refs: f.refs.trim(),
+        packages: [{ name: f.pkgName.trim(), unit: f.pkgUnit, price: f.pkgPrice, includes: [] }],
+      });
+      if (!r.ok) {
+        flash(r.error ?? "Não deu certo. Tente de novo.");
+        return;
+      }
+      await refresh();
+      router.push("/painel-fornecedor");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const save = () => {
     setTried(true);
     if (bad) {
       flash("Preencham os campos destacados.");
+      return;
+    }
+    if (real) {
+      void saveReal();
       return;
     }
     const id = newId("meu");
@@ -95,8 +149,20 @@ export default function CadastroPage() {
     <MarketShell role="fornecedor">
       {node}
       <PageTitle title="Criar vitrine de fornecedor"
-        sub="A vitrine é grátis. A comissão só é cobrada quando um contrato é fechado pela plataforma. Nesta demonstração, o cadastro fica salvo só neste aparelho."
+        sub={
+          real
+            ? "A vitrine é grátis. A comissão só é cobrada quando um contrato é fechado pela plataforma. Casais já podem pedir orçamento assim que a vitrine for criada."
+            : "A vitrine é grátis. A comissão só é cobrada quando um contrato é fechado pela plataforma. Nesta demonstração, o cadastro fica salvo só neste aparelho."
+        }
       />
+      {real && remote.myVendorId ? (
+        <Card className="mt-6">
+          <p className="text-wine/80">Esta conta já tem uma vitrine.</p>
+          <Link href="/painel-fornecedor" className={`mt-3 inline-block ${btnGold}`}>
+            Ir para o painel
+          </Link>
+        </Card>
+      ) : null}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <p className="font-display text-2xl text-wine">Empresa</p>
@@ -185,8 +251,27 @@ export default function CadastroPage() {
               <textarea className={field} rows={3} value={f.refs} onChange={(e) => set({ refs: e.target.value })} />
             </label>
           </Card>
-          <button type="button" onClick={save} className={`w-full ${btnGold}`}>
-            Criar minha vitrine
+          {needAccount ? (
+            <Card>
+              <p className="font-display text-2xl text-wine">Sua conta</p>
+              <p className="mt-1 text-xs text-wine/60">
+                Para responder pedidos e assinar contratos. Já tem conta?{" "}
+                <Link href="/login?redirect=/painel-fornecedor/cadastro" className="font-semibold underline">
+                  Entrar
+                </Link>
+              </p>
+              <label className="mt-3 block text-xs text-wine/60">
+                E-mail
+                <input type="email" autoComplete="email" className={cls(errors.email)} value={acc.email} onChange={(e) => setAcc({ ...acc, email: e.target.value })} />
+              </label>
+              <label className="mt-3 block text-xs text-wine/60">
+                Senha (pelo menos 8 caracteres)
+                <input type="password" autoComplete="new-password" className={cls(errors.password)} value={acc.password} onChange={(e) => setAcc({ ...acc, password: e.target.value })} />
+              </label>
+            </Card>
+          ) : null}
+          <button type="button" onClick={save} disabled={saving || Boolean(real && remote.myVendorId)} className={`w-full ${btnGold}`}>
+            {saving ? "Criando…" : "Criar minha vitrine"}
           </button>
         </div>
       </div>

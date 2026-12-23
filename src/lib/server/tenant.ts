@@ -9,7 +9,11 @@ export async function requireTenant(): Promise<{ user: SessionUser; tenant: Tena
   const user = await getUser();
   if (!user) redirect("/login");
   const tenant = await queryOne<Tenant>("select * from tenants where user_id = $1", [user.id]);
-  if (!tenant) redirect("/signup");
+  if (!tenant) {
+    // Conta de fornecedor sem site de casal vai para o painel do fornecedor.
+    const vendor = await queryOne("select 1 from vendors where user_id = $1", [user.id]);
+    redirect(vendor ? "/painel-fornecedor" : "/signup");
+  }
   return { user, tenant };
 }
 
