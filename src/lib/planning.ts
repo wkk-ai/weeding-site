@@ -31,6 +31,8 @@ export interface PlanGuest {
   events: string[];
   plusOne: string;
   partySize: number;
+  /** Crianças, contadas à parte dos adultos na confirmação de presença. */
+  kids?: number;
   table: number | null;
   address: string;
 }
@@ -109,10 +111,29 @@ export function monthsUntil(date: string) {
   );
 }
 
+/** Lugares que um convidado ocupa, com acompanhantes e crianças. */
+export function seats(g: PlanGuest) {
+  return Math.max(1, g.partySize) + (g.kids ?? 0);
+}
+
 export function heads(guests: PlanGuest[]) {
-  return guests
-    .filter((g) => g.status === "confirmed")
-    .reduce((s, g) => s + Math.max(1, g.partySize), 0);
+  return guests.filter((g) => g.status === "confirmed").reduce((s, g) => s + seats(g), 0);
+}
+
+/** Convidado novo. O id já nasce no formato do banco, para a conta não criar repetido. */
+export function newGuest(name: string, extra: Partial<PlanGuest> = {}): PlanGuest {
+  return {
+    status: "pending",
+    meal: "",
+    events: [],
+    plusOne: "",
+    partySize: 1,
+    table: null,
+    address: "",
+    ...extra,
+    id: crypto.randomUUID(),
+    name: name.trim().slice(0, 120),
+  };
 }
 
 export function buffetOf(s: PlanState) {
@@ -254,9 +275,7 @@ export function parseGuestCsv(text: string): PlanGuest[] {
     const cols = lines[i].match(/("([^"]|"")*"|[^,]+)/g)?.map((c) => c.replace(/^"|"$/g, "").replaceAll('""', '"').trim()) ?? [];
     if (!cols[0]) continue;
     const status = cols[1] === "confirmed" || cols[1] === "declined" ? cols[1] : "pending";
-    out.push({
-      id: `csv-${i}-${cols[0].toLowerCase().replace(/\s+/g, "-")}`,
-      name: cols[0],
+    out.push(newGuest(cols[0], {
       status,
       meal: cols[2] || "",
       events: cols[3] ? cols[3].split(/\s+/).filter(Boolean) : [],
@@ -264,7 +283,7 @@ export function parseGuestCsv(text: string): PlanGuest[] {
       address: cols[5] || "",
       plusOne: cols[6] || "",
       partySize: Number(cols[7]) || 1,
-    });
+    }));
   }
   return out;
 }
@@ -288,6 +307,7 @@ export function savePlan(state: PlanState) {
   localStorage.setItem(PLAN_KEY, JSON.stringify(next));
 }
 
+/** Confirmação feita na demonstração: fica só neste navegador. */
 export function recordRsvp(input: {
   name: string;
   meal?: string;
@@ -307,17 +327,15 @@ export function recordRsvp(input: {
     existing.plusOne = input.plusOne || existing.plusOne;
     existing.partySize = input.partySize || existing.partySize;
   } else {
-    plan.guests.unshift({
-      id: `g-${Date.now()}`,
-      name: input.name.trim(),
-      status: input.declined ? "declined" : "confirmed",
-      meal: input.meal || "",
-      events: input.events ?? [],
-      plusOne: input.plusOne || "",
-      partySize: input.partySize || 1,
-      table: null,
-      address: "",
-    });
+    plan.guests.unshift(
+      newGuest(input.name, {
+        status: input.declined ? "declined" : "confirmed",
+        meal: input.meal || "",
+        events: input.events ?? [],
+        plusOne: input.plusOne || "",
+        partySize: input.partySize || 1,
+      }),
+    );
   }
   savePlan(plan);
   return plan;
@@ -329,8 +347,9 @@ export function docsTaskTitle(rite: Rite) {
   return "Separar os documentos do cartório e da igreja";
 }
 
-export function nextAction(plan: PlanState): PlanTask {
-  return plan.tasks.find((t) => !t.done) ?? plan.tasks[plan.tasks.length - 1];
+/** Primeira tarefa aberta, ou null quando está tudo feito. */
+export function nextAction(plan: PlanState): PlanTask | null {
+  return plan.tasks.find((t) => !t.done) ?? null;
 }
 
 export function faceFile(face: Face) {

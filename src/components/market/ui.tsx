@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Heart, Star } from "lucide-react";
-import { emptyPlan, loadPlan, type PlanState } from "@/lib/planning";
+import { PlanNotice } from "@/components/planning/plan-notice";
+import { pickExtra } from "@/lib/plan-sync";
+import { saveExtra, usePlan } from "@/lib/plan-store";
 import { emptyMarket, loadMarket, saveMarket, type MarketState, type Thread, type Vendor } from "@/lib/marketplace";
 
 /** O que veio do banco: fornecedores de verdade e os pedidos de quem está logado. */
@@ -46,9 +48,10 @@ async function postJson(url: string, body: unknown): Promise<PostResult> {
 
 export function useMarket() {
   const [local, setLocal] = useState<MarketState>(emptyMarket);
-  const [plan, setPlan] = useState<PlanState>(emptyPlan);
+  const account = usePlan();
+  const { plan, extra } = account;
   const [remote, setRemote] = useState<MarketRemote>(offline);
-  const [ready, setReady] = useState(false);
+  const [marketReady, setReady] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -65,20 +68,19 @@ export function useMarket() {
     // localStorage só existe no navegador; ler aqui evita diferença entre o HTML estático e o cliente.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLocal(loadMarket());
-    setPlan(loadPlan());
     // O banco é lido em seguida; a tela só aparece quando os dois chegaram, para não piscar.
     void refresh().finally(() => setReady(true));
-    const onStorage = () => {
-      setLocal(loadMarket());
-      setPlan(loadPlan());
-    };
+    const onStorage = () => setLocal(loadMarket());
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [refresh]);
 
+  const ready = marketReady && (account.mode === "account" || account.mode === "local");
+
   // Junta o que está no aparelho (exemplos) com o que está no banco (de verdade).
   const m: MarketState = {
     ...local,
+    ...extra,
     customVendors: [...local.customVendors, ...remote.vendors],
     threads: [...remote.threads, ...local.threads],
     actingVendorId: remote.myVendorId ?? local.actingVendorId,
@@ -92,11 +94,14 @@ export function useMarket() {
         customVendors: next.customVendors.filter((v) => !v.remote),
         threads: next.threads.filter((t) => !t.remote),
         actingVendorId: remote.myVendorId && next.actingVendorId === remote.myVendorId ? local.actingVendorId : next.actingVendorId,
+        // Favoritos, comparação, orçamento por categoria e roteiro moram no plano, que sabe onde salvar.
+        ...pickExtra(local),
       };
       setLocal(own);
       saveMarket(own);
+      saveExtra(pickExtra(next));
     },
-    [remote.myVendorId, local.actingVendorId],
+    [remote.myVendorId, local],
   );
 
   /** Um passo num pedido do banco. Devolve a mensagem de erro, ou "" se deu certo. */
@@ -192,7 +197,10 @@ export function MarketShell({
         </div>
       </header>
       <DemoNotice />
-      <main className="mx-auto min-w-0 max-w-6xl px-4">{children}</main>
+      <main className="mx-auto min-w-0 max-w-6xl px-4">
+        {role === "casal" ? <PlanNotice /> : null}
+        {children}
+      </main>
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-wine/10 bg-white md:hidden">
         {nav.map((n) => (
           <Link

@@ -72,16 +72,15 @@ export function RsvpForm({
       kids,
     };
 
-    recordRsvp({
-      name,
-      meal,
-      events,
-      plusOne: plusOneName,
-      partySize: heads,
-      declined: status === "declined",
-    });
-
     if (mode === "demo") {
+      recordRsvp({
+        name,
+        meal,
+        events,
+        plusOne: plusOneName,
+        partySize: heads,
+        declined: status === "declined",
+      });
       const prev = JSON.parse(localStorage.getItem("nc-demo-rsvp") ?? "[]");
       prev.unshift({ ...payload, created_at: new Date().toISOString() });
       localStorage.setItem("nc-demo-rsvp", JSON.stringify(prev));

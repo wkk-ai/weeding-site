@@ -301,3 +301,14 @@ alter table public.vendors add column if not exists pro_subscription_id text;
 alter table public.vendors add column if not exists pro_until timestamptz;
 alter table public.contract_installments add column if not exists pay_url text;
 alter table public.contract_installments add column if not exists pix_payload text;
+
+-- Plano do casal na conta (tarefas, propostas anotadas, notas, roteiro, orçamento por categoria).
+-- Nomes, data, cidade, convidados previstos e orçamento total ficam em tenants; convidados, em guests.
+create table if not exists public.couple_plans (
+  tenant_id uuid primary key references public.tenants(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.couple_plans enable row level security;
+alter table public.guests add column if not exists table_no integer;

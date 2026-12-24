@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { savePlan, type PlanState } from "@/lib/planning";
+import { savePlanState } from "@/lib/plan-store";
 import {
   CATEGORIES,
   PLANNER_REFERRAL,
@@ -18,28 +18,21 @@ import {
 import { Card, MarketShell, PageTitle, btnGold, btnLine, btnWine, field, useMarket, useToast } from "@/components/market/ui";
 
 export default function AssessoriaPage() {
-  const { m, persist, plan, ready } = useMarket();
+  const { m, persist, plan: p, ready } = useMarket();
   const { flash, node } = useToast();
-  const [localPlan, setLocalPlan] = useState<PlanState | null>(null);
   const [sel, setSel] = useState<string>("meu");
   const [form, setForm] = useState({ names: "", date: "", city: "São Paulo", guests: 120 });
   const [newTask, setNewTask] = useState("");
 
-  const p = localPlan ?? plan;
   const pr = useMemo(() => progressOf(m, p), [m, p]);
   const myHired = hiredCategories(m);
   const referral = hiredThreads(m).reduce((s, t) => s + contractTotal(t) * PLANNER_REFERRAL, 0);
 
   if (!ready) return <MarketShell role="assessoria"><p className="pt-10 text-wine/60">Carregando…</p></MarketShell>;
 
-  const own = { id: "meu", names: p.p1 && p.p2 ? `${p.p1} & ${p.p2}` : "Casal deste aparelho", date: p.date, city: p.city, guests: p.guestsTarget, tasksOpen: pr.openTasks, hired: myHired, demo: false };
+  const own = { id: "meu", names: p.p1 && p.p2 ? `${p.p1} & ${p.p2}` : "Seu casamento", date: p.date, city: p.city, guests: p.guestsTarget, tasksOpen: pr.openTasks, hired: myHired, demo: false };
   const couples: PlannerCouple[] = [own, ...m.plannerCouples];
   const current = couples.find((c) => c.id === sel) ?? own;
-
-  const writePlan = (next: PlanState) => {
-    setLocalPlan(next);
-    savePlan(next);
-  };
 
   const add = () => {
     if (!form.names.trim()) {
@@ -104,7 +97,7 @@ export default function AssessoriaPage() {
                 {current.demo ? "Casal de exemplo. " : ""}Na versão completa, o casal convida a assessoria por um link e os dados dele aparecem aqui.
               </p>
             ) : (
-              <p className="mt-2 text-sm text-wine/60">Este é o casal salvo neste aparelho. A assessoria pode editar as tarefas, mas não vê a chave PIX nem os valores recebidos.</p>
+              <p className="mt-2 text-sm text-wine/60">Este é o plano aberto neste aparelho. A assessoria pode editar as tarefas, mas não vê a chave PIX nem os valores recebidos.</p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               {CATEGORIES.map((c) => (
@@ -125,12 +118,12 @@ export default function AssessoriaPage() {
                       <input
                         type="checkbox"
                         checked={t.done}
-                        onChange={() => writePlan({ ...p, tasks: p.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) })}
+                        onChange={() => savePlanState({ ...p, tasks: p.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) })}
                       />
                       <span className={t.done ? "text-wine/40 line-through" : "text-wine"}>{t.title}</span>
                       <button
                         type="button"
-                        onClick={() => writePlan({ ...p, tasks: p.tasks.filter((x) => x.id !== t.id) })}
+                        onClick={() => savePlanState({ ...p, tasks: p.tasks.filter((x) => x.id !== t.id) })}
                         className="ml-auto text-xs text-wine/50 underline"
                       >
                         tirar
@@ -144,7 +137,7 @@ export default function AssessoriaPage() {
                     type="button"
                     onClick={() => {
                       if (!newTask.trim()) return;
-                      writePlan({ ...p, tasks: [...p.tasks, { id: newId("a"), title: newTask.trim(), hint: "Adicionada pela assessoria.", done: false }] });
+                      savePlanState({ ...p, tasks: [...p.tasks, { id: newId("a"), title: newTask.trim(), hint: "Adicionada pela assessoria.", done: false }] });
                       setNewTask("");
                     }}
                     className={btnWine}

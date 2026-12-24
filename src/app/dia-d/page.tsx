@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { whatsappShareUrl } from "@/lib/assets";
+import { heads as headsOf, seats } from "@/lib/planning";
 import { categoryOf, hiredThreads, vendorById } from "@/lib/marketplace";
 import { Card, MarketShell, PageTitle, btnGold, btnLine, btnWine, useMarket, useToast } from "@/components/market/ui";
 
@@ -17,8 +18,8 @@ export default function DiaDPage() {
   const items = [...m.dayPlan].sort((a, b) => a.time.localeCompare(b.time));
   const confirmed = plan.guests.filter((g) => g.status === "confirmed");
   const shown = confirmed.filter((g) => g.name.toLowerCase().includes(q.toLowerCase()));
-  const heads = confirmed.reduce((s, g) => s + Math.max(1, g.partySize), 0);
-  const arrived = confirmed.filter((g) => m.checkins.includes(g.id)).reduce((s, g) => s + Math.max(1, g.partySize), 0);
+  const heads = headsOf(confirmed);
+  const arrived = headsOf(confirmed.filter((g) => m.checkins.includes(g.id)));
   const team = hiredThreads(m).map((t) => ({ t, v: vendorById(m, t.vendorId) })).filter((x) => x.v);
   const names = plan.p1 && plan.p2 ? `${plan.p1} & ${plan.p2}` : "o casamento";
 
@@ -127,7 +128,7 @@ export default function DiaDPage() {
                     <span>
                       <strong className={inside ? "text-sage" : "text-wine"}>{g.name}</strong>
                       <span className="block text-xs text-wine/50">
-                        {Math.max(1, g.partySize)} pessoa(s){g.table ? `, mesa ${g.table}` : ""}
+                        {seats(g)} {seats(g) === 1 ? "pessoa" : "pessoas"}{g.table ? `, mesa ${g.table}` : ""}
                         {g.meal ? `, ${g.meal}` : ""}
                       </span>
                     </span>
