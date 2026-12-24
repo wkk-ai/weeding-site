@@ -33,11 +33,14 @@ export async function POST(request: Request) {
 
   const content = { ...d.content };
   const cover = form.get("cover");
+  let coverFailed = false;
   if (cover instanceof File && cover.size > 0) {
     try {
       content.coverPhotoUrl = await savePhoto(user.id, cover);
-    } catch {
-      // Segue sem a foto; dá para trocar no editor.
+    } catch (err) {
+      // Segue sem a foto (dá para trocar no editor), mas deixa o motivo no log do servidor.
+      console.error("Falha ao salvar a foto de capa no cadastro:", err);
+      coverFailed = true;
     }
   }
 
@@ -51,7 +54,7 @@ export async function POST(request: Request) {
       `insert into sites (tenant_id, template_id, theme_color, content) values ($1, $2, $3, $4)`,
       [tenant.id, isTemplateId(d.template_id) ? d.template_id : "classic", d.theme_color, JSON.stringify(content)],
     );
-    return NextResponse.json({ ok: true, tenantId: tenant.id });
+    return NextResponse.json({ ok: true, tenantId: tenant.id, coverFailed });
   } catch (err) {
     if ((err as { code?: string }).code === "23505") {
       return NextResponse.json({ error: "Este endereço já está em uso. Escolham outro." }, { status: 409 });
