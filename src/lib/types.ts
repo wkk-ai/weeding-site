@@ -139,3 +139,10 @@ export interface DemoGift {
   funded_cents: number;
   photo_url: string;
 }
+
+/** Só o que o site público do casal precisa mostrar. Senha, chave PIX e ids ficam no servidor. */
+export type PublicTenant = Pick<Tenant, "slug" | "partner1_name" | "partner2_name" | "wedding_date">;
+
+export function publicTenant(t: Tenant): PublicTenant {
+  return { slug: t.slug, partner1_name: t.partner1_name, partner2_name: t.partner2_name, wedding_date: t.wedding_date };
+}

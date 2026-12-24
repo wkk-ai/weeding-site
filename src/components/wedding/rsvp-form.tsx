@@ -56,7 +56,6 @@ export function RsvpForm({
     setLoading(true);
     setError("");
 
-    const eventNote = events.length ? `eventos:${events.join(",")}` : "";
     const heads = plusOne ? Math.max(partySize, 2) : partySize;
     const payload = {
       slug,
@@ -65,7 +64,8 @@ export function RsvpForm({
       phone,
       rsvp_status: status,
       meal_choice: meal,
-      notes: [eventNote, notes].filter(Boolean).join("\n"),
+      notes,
+      events: status === "confirmed" ? events : [],
       plus_one: plusOne,
       plus_one_name: plusOneName,
       party_size: heads,

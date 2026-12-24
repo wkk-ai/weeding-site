@@ -15,7 +15,11 @@ const schema = z.object({
   plus_one_name: z.string().optional(),
   party_size: z.number().int().min(1).optional(),
   kids: z.number().int().min(0).optional(),
+  events: z.array(z.string().max(40)).max(10).optional(),
 });
+
+/** Nome sem acento, minúsculo e sem espaço sobrando, para achar o convidado já na lista. */
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 export async function POST(request: Request) {
   const body = await request.json();
@@ -24,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Dados inválidos" }, { status: 400 });
   }
 
-  const { slug, name, email, phone, rsvp_status, meal_choice, notes, plus_one, plus_one_name, party_size, kids } = parsed.data;
+  const { slug, name, email, phone, rsvp_status, meal_choice, notes, plus_one, plus_one_name, party_size, kids, events } = parsed.data;
 
   const tenant = await queryOne<{ id: string; plan: string }>(
     "select id, plan from tenants where slug = $1 and published",
@@ -37,12 +41,41 @@ export async function POST(request: Request) {
 
   const plan = PLANS[tenant.plan as keyof typeof PLANS];
 
-  const counted = await queryOne<{ n: number }>(
-    "select count(*)::int as n from guests where tenant_id = $1",
+  // Convidado que já está na lista do casal (mesmo e-mail, ou mesmo nome) é atualizado, não duplicado.
+  const list = await query<{ id: string; name: string; email: string | null }>(
+    "select id, name, email from guests where tenant_id = $1",
     [tenant.id],
   );
+  const mail = email?.trim().toLowerCase();
+  const match =
+    (mail ? list.find((g) => g.email?.trim().toLowerCase() === mail) : undefined) ??
+    list.find((g) => norm(g.name) === norm(name));
 
-  if ((counted?.n ?? 0) >= plan.maxGuests) {
+  const values = [
+    email || null,
+    phone || null,
+    rsvp_status,
+    meal_choice || null,
+    notes || null,
+    plus_one ?? false,
+    plus_one_name || null,
+    party_size ?? 1,
+    kids ?? 0,
+    events ?? [],
+  ];
+
+  if (match) {
+    await query(
+      `update guests set email = coalesce($2, email), phone = coalesce($3, phone), rsvp_status = $4,
+              meal_choice = $5, notes = coalesce($6, notes), plus_one = $7, plus_one_name = $8,
+              party_size = $9, kids = $10, events = $11
+        where id = $1`,
+      [match.id, ...values],
+    );
+    return NextResponse.json({ ok: true });
+  }
+
+  if (list.length >= plan.maxGuests) {
     return NextResponse.json(
       { error: "Limite de convidados atingido para este plano" },
       { status: 403 },
@@ -51,21 +84,9 @@ export async function POST(request: Request) {
 
   await query(
     `insert into guests (tenant_id, name, email, phone, rsvp_status, meal_choice, notes,
-       plus_one, plus_one_name, party_size, kids)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-    [
-      tenant.id,
-      name,
-      email || null,
-      phone || null,
-      rsvp_status,
-      meal_choice || null,
-      notes || null,
-      plus_one ?? false,
-      plus_one_name || null,
-      party_size ?? 1,
-      kids ?? 0,
-    ],
+       plus_one, plus_one_name, party_size, kids, events)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+    [tenant.id, name, ...values],
   );
 
   return NextResponse.json({ ok: true });

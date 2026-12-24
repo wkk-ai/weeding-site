@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { SiteContent, Tenant } from "@/lib/types";
+import type { PublicTenant, SiteContent } from "@/lib/types";
 import type { TemplateId } from "@/lib/constants";
 import { coupleDisplayName, formatDate, formatCurrency } from "@/lib/utils";
 import { isWeddingOver, siteBaseFor } from "@/lib/checklist";
@@ -25,7 +25,7 @@ import { ShareBar } from "./share-bar";
 export type GuestAction = "home" | "rsvp" | "gifts" | "story" | "day" | "photos" | "padrinhos";
 
 interface WeddingSiteProps {
-  tenant: Tenant;
+  tenant: PublicTenant;
   templateId: TemplateId;
   themeColor: string;
   content: SiteContent;
