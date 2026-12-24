@@ -10,7 +10,8 @@ import { ExternalLink } from "lucide-react";
 import type { SiteContent } from "@/lib/types";
 import { AppHojeStrip } from "@/components/planning/app-hoje-strip";
 
-export default async function AppDashboardPage() {
+export default async function AppDashboardPage({ searchParams }: { searchParams: Promise<{ capa?: string }> }) {
+  const { capa } = await searchParams;
   const { tenant } = await requireTenant();
 
   const [site, counts, gifts] = await Promise.all([
@@ -46,10 +47,21 @@ export default async function AppDashboardPage() {
       <AppHojeStrip
         names={coupleDisplayName(tenant.partner1_name, tenant.partner2_name)}
         city=""
+        weddingDate={tenant.wedding_date}
         confirmed={confirmedCount ?? 0}
         guests={guestCount ?? 0}
         funded={totalFunded}
       />
+
+      {capa === "falhou" ? (
+        <div className="mt-6 rounded-xl border border-wine/20 bg-cream p-4 text-sm text-wine/80">
+          A foto de capa não foi salva. Escolham outra (JPG ou PNG) no{" "}
+          <a href="/app/editor" className="font-semibold underline">
+            editor do site
+          </a>
+          .
+        </div>
+      ) : null}
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

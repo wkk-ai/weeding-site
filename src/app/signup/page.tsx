@@ -24,6 +24,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [templateId, setTemplateId] = useState<TemplateId>("classic");
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverError, setCoverError] = useState("");
   const [heroSubtitle, setHeroSubtitle] = useState(
     "Estamos muito felizes em compartilhar este momento com vocês",
   );
@@ -158,8 +159,9 @@ export default function SignupPage() {
       return;
     }
     clearDraft();
+    const result = (await created.json().catch(() => null)) as { coverFailed?: boolean } | null;
 
-    router.push("/app");
+    router.push(result?.coverFailed ? "/app?capa=falhou" : "/app");
     router.refresh();
   }
 
@@ -234,10 +236,22 @@ export default function SignupPage() {
                 <label className="block text-sm font-medium text-wine/80">Foto de capa</label>
                 <input
                   type="file"
-                  accept="image/*"
-                  onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    // Foto do iPhone (HEIC) não abre no navegador nem no site: avisa já aqui.
+                    if (f && !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(f.type)) {
+                      setCoverError("Este formato de foto não funciona (fotos HEIC do iPhone, por exemplo). Escolham uma JPG ou PNG.");
+                      setCoverFile(null);
+                      e.target.value = "";
+                      return;
+                    }
+                    setCoverError("");
+                    setCoverFile(f);
+                  }}
                   className="mt-1 w-full text-sm"
                 />
+                {coverError ? <p className="mt-1 text-sm text-red-700">{coverError}</p> : null}
               </div>
               <div>
                 <label className="block text-sm font-medium text-wine/80">Modelo do site</label>

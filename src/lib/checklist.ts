@@ -22,7 +22,9 @@ export function checklistItems(opts: {
   const venueOk =
     Boolean(c?.ceremony?.venue) &&
     c?.ceremony?.venue !== "Local da cerimônia";
-  const photoOk = Boolean(c?.coverPhotoUrl || c?.bridePhotoUrl || (c?.gallery?.length ?? 0) > 0);
+  // As fotos de exemplo do site (/photos/...) não contam: o casal ainda não pôs a dele.
+  const own = (url?: string) => Boolean(url && !/(^|\/)photos\//.test(url.replace(/^https?:\/\/[^/]+/, "")));
+  const photoOk = own(c?.coverPhotoUrl) || own(c?.bridePhotoUrl) || (c?.gallery ?? []).some((g) => own(g.url));
   return [
     { id: "photo", label: "Foto do casal na capa", done: photoOk },
     { id: "place", label: "Local da cerimônia", done: venueOk },
