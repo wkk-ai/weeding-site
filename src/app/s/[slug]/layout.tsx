@@ -1,8 +1,10 @@
 export const dynamic = "force-dynamic";
 
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { PasswordGate } from "@/components/wedding/password-gate";
+import { SiteLockForm } from "@/components/wedding/site-lock-form";
 import { loadPublishedSite } from "@/lib/load-site";
+import { sameText, unlockCookieName, unlockToken } from "@/lib/server/site-unlock";
 
 export default async function PublicSiteLayout({
   children,
@@ -17,11 +19,9 @@ export default async function PublicSiteLayout({
 
   const password = data.tenant.site_password;
   if (password) {
-    return (
-      <PasswordGate password={password} storageKey={`nc-site-unlock-${slug}`}>
-        {children}
-      </PasswordGate>
-    );
+    // Sem o cookie certo, o servidor nem manda o conteúdo do site: só a tela de senha.
+    const cookie = (await cookies()).get(unlockCookieName(slug))?.value ?? "";
+    if (!sameText(cookie, unlockToken(slug, password))) return <SiteLockForm slug={slug} />;
   }
   return children;
 }

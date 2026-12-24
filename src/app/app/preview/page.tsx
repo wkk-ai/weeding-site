@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { requireTenant } from "@/lib/server/tenant";
 import { queryOne } from "@/lib/server/db";
 import { WeddingSiteView } from "@/components/wedding/wedding-site";
+import { publicTenant } from "@/lib/types";
 import type { SiteContent, Tenant } from "@/lib/types";
 import { defaultSiteContent } from "@/lib/utils";
 import { isTemplateId } from "@/lib/wedding-theme";
@@ -25,7 +26,7 @@ export default async function PreviewPage() {
         Prévia. Este ainda não é o link que vai para os convidados.
       </p>
       <WeddingSiteView
-        tenant={tenant as Tenant}
+        tenant={publicTenant(tenant as Tenant)}
         templateId={isTemplateId(rawId) ? rawId : "classic"}
         themeColor={site?.theme_color ?? "#8b5a6b"}
         content={content}

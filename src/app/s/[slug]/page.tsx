@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { WeddingSiteView } from "@/components/wedding/wedding-site";
 import { PLANS } from "@/lib/constants";
 import { loadPublishedSite } from "@/lib/load-site";
+import { publicTenant } from "@/lib/types";
 
 export default async function PublicSitePage({
   params,
@@ -18,7 +19,7 @@ export default async function PublicSitePage({
 
   return (
     <WeddingSiteView
-      tenant={data.tenant}
+      tenant={publicTenant(data.tenant)}
       templateId={data.templateId}
       themeColor={data.themeColor}
       content={data.content}
