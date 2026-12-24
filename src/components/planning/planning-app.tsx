@@ -1,29 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { asset, whatsappShareUrl } from "@/lib/assets";
+import { cleanGuest, type PlanExtra } from "@/lib/plan-sync";
+import { savePlanState, usePlan } from "@/lib/plan-store";
+import { GuestList } from "@/components/planning/guest-list";
+import { PlanNotice } from "@/components/planning/plan-notice";
 import {
   COUPLE_SCREENS,
   RAIL_MORE,
   buffetOf,
   docsTaskTitle,
-  emptyPlan,
   demoPlan,
   estimatePerHead,
   faceFile,
   guestsToCsv,
   heads,
-  loadPlan,
   money,
   monthsUntil,
+  newGuest,
   nextAction,
   parseGuestCsv,
-  savePlan,
   type Face,
   type PlanGuest,
   type PlanScreen,
   type PlanState,
+  type PlanTask,
   type Rite,
 } from "@/lib/planning";
 
@@ -77,42 +80,34 @@ function namesOf(p: PlanState) {
   return p.p1 || p.p2 || "Vocês";
 }
 
-function pill(g: PlanGuest) {
-  if (g.status === "confirmed") return "confirmado" + (g.meal ? `, ${g.meal}` : "");
-  if (g.status === "declined") return "não";
-  return "espera";
-}
-
-export function PlanningApp({
-  start = "rua",
-  variant = "playground",
-}: {
-  start?: PlanScreen;
-  variant?: "playground" | "account";
-}) {
-  const [plan, setPlan] = useState<PlanState>(emptyPlan);
-  const [screen, setScreen] = useState<PlanScreen>(variant === "account" ? "hoje" : start);
-  const [door, setDoor] = useState<"guest" | "couple" | "assessor">(variant === "account" ? "couple" : "couple");
+export function PlanningApp({ start = "rua" }: { start?: PlanScreen }) {
+  const { mode, plan: saved, extra } = usePlan();
+  const account = mode === "account";
+  const [chosen, setScreen] = useState<PlanScreen>(start);
+  const [door, setDoor] = useState<"guest" | "couple" | "assessor">("couple");
+  /** Cópia de exemplo para ver o site como convidado: nada do que se faz nela é salvo. */
+  const [preview, setPreview] = useState<PlanState | null>(null);
   const [toast, setToast] = useState("");
+
+  // Quem já tem conta não precisa da página de apresentação.
+  const screen = chosen === "rua" && account ? "hoje" : chosen;
+  const plan = preview ?? saved;
 
   const setRole = (next: "guest" | "couple" | "assessor") => {
     setDoor(next);
-    if (typeof window !== "undefined") sessionStorage.setItem("nossocasamento.door", next);
+    sessionStorage.setItem("nossocasamento.door", next);
   };
 
   useEffect(() => {
-    setPlan(loadPlan());
-    const savedDoor = sessionStorage.getItem("nossocasamento.door");
-    if (savedDoor === "guest" || savedDoor === "couple" || savedDoor === "assessor") setDoor(savedDoor);
+    // sessionStorage só existe no navegador.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (sessionStorage.getItem("nossocasamento.door") === "assessor") setDoor("assessor");
   }, []);
 
-  const doorRef = useRef(door);
-  doorRef.current = door;
-
-  const persist = useCallback((next: PlanState) => {
-    setPlan(next);
-    if (doorRef.current !== "guest") savePlan(next);
-  }, []);
+  const persist = (next: PlanState) => {
+    if (preview) setPreview(next);
+    else savePlanState(next);
+  };
 
   const go = (id: PlanScreen) => setScreen(id);
 
@@ -121,8 +116,9 @@ export function PlanningApp({
     window.setTimeout(() => setToast(""), 2400);
   };
 
-  const couple = door === "couple" && COUPLE_SCREENS.includes(screen);
-  const assessor = door === "assessor" && COUPLE_SCREENS.includes(screen);
+  const open = preview != null || account || mode === "local";
+  const couple = open && door === "couple" && COUPLE_SCREENS.includes(screen);
+  const assessor = open && door === "assessor" && COUPLE_SCREENS.includes(screen);
   const showChrome = couple || assessor;
   const confirmed = heads(plan.guests);
   const confirmedPeople = plan.guests.filter((g) => g.status === "confirmed").length;
@@ -152,13 +148,20 @@ export function PlanningApp({
     flash(`Presença confirmada. Buffet estimado: ${money(buffetOf(next))}.`);
   };
 
+  /** Prévia do convidado com os nomes do casal, sem mexer na lista de verdade. */
+  const asGuest = () => {
+    setPreview({ ...saved, guests: demoPlan().guests });
+    setRole("guest");
+    go("convidado");
+  };
+
   const joao = plan.guests.find((g) => g.id === "joao");
 
   return (
     <div
       data-screen={screen}
       data-door={door}
-      className={variant === "playground" && screen === "rua" ? "" : "min-h-screen bg-cream"}
+      className={screen === "rua" ? "" : "min-h-screen bg-cream"}
     >
       {toast ? (
         <div className="nc-toast fixed left-1/2 top-4 z-50 max-w-md -translate-x-1/2 rounded-xl bg-wine px-4 py-3 text-sm text-white shadow-lg">
@@ -166,27 +169,35 @@ export function PlanningApp({
         </div>
       ) : null}
 
+      {screen === "rua" || preview ? null : (
+        <div className="mx-auto max-w-6xl px-6">
+          <PlanNotice />
+        </div>
+      )}
+
       <div key={screen} className="nc-in">
       {screen === "rua" && (
         <Rua
           startCouple={() => {
             setRole("couple");
-            persist({ ...(plan.p1 ? plan : emptyPlan()), step: 0 });
+            setPreview(null);
             go("criar");
           }}
           startGuest={() => {
             setRole("guest");
-            setPlan(demoPlan());
+            setPreview(demoPlan());
             go("convidado");
           }}
         />
       )}
 
-      {screen === "criar" && (
-        <Criar plan={plan} persist={persist} go={go} />
-      )}
+      {screen !== "rua" && !open ? (
+        <p className="p-10 text-center text-wine/60">{mode === "error" ? "" : "Carregando…"}</p>
+      ) : null}
 
-      {screen !== "rua" && screen !== "criar" && (
+      {screen === "criar" && open && <Criar plan={plan} persist={persist} go={go} account={account} />}
+
+      {screen !== "rua" && screen !== "criar" && open && (
         <div className="mx-auto flex min-h-screen max-w-6xl">
           {showChrome ? (
             <aside className="hidden w-52 shrink-0 border-r border-wine/10 bg-white md:block">
@@ -221,16 +232,14 @@ export function PlanningApp({
               <Site
                 plan={plan}
                 go={go}
-                asGuest={() => {
-                  setRole("guest");
-                  go("convidado");
-                }}
+                account={account}
+                asGuest={asGuest}
               />
             )}
             {screen === "gente" && (
-              <Gente plan={plan} persist={persist} go={go} confirmGuest={confirmGuest} confirmed={confirmed} confirmedPeople={confirmedPeople} waiting={waiting} />
+              <Gente plan={plan} persist={persist} go={go} flash={flash} confirmed={confirmed} confirmedPeople={confirmedPeople} waiting={waiting} />
             )}
-            {screen === "grana" && <Grana plan={plan} persist={persist} go={go} buffet={buffet} confirmed={confirmed} usedPct={usedPct} account={variant === "account"} />}
+            {screen === "grana" && <Grana plan={plan} persist={persist} go={go} buffet={buffet} confirmed={confirmed} usedPct={usedPct} account={account} />}
             {screen === "tarefas" && <Tarefas plan={plan} persist={persist} go={go} months={months} />}
             {screen === "mesas" && <Mesas plan={plan} persist={persist} flash={flash} />}
             {screen === "hotel" && (
@@ -238,28 +247,24 @@ export function PlanningApp({
                 plan={plan}
                 go={go}
                 door={door}
-                previewGuest={() => {
-                  setRole("guest");
-                  go("convidado");
-                }}
+                account={account}
+                previewGuest={asGuest}
               />
             )}
             {screen === "papel" && <Papel plan={plan} persist={persist} />}
             {screen === "mais" && (
               <Mais
-                plan={plan}
                 go={go}
-                account={variant === "account"}
+                account={account}
                 sitAssessor={() => {
-                  persist({ ...plan, assessora: true });
                   setRole("assessor");
-                  flash(`${plan.assessoraNome} agora vê convidados, tarefas e roteiro. Valores e PIX continuam só com vocês.`);
+                  flash("Assim fica a visão da assessoria: convidados, tarefas e roteiro, sem valores nem PIX.");
                   go("assessora");
                 }}
               />
             )}
             {screen === "assessora" && <Assessora plan={plan} go={go} confirmed={confirmed} />}
-            {screen === "roteiro" && <Roteiro />}
+            {screen === "roteiro" && <Roteiro dayPlan={extra.dayPlan} />}
             {screen === "caderno" && <Caderno plan={plan} persist={persist} />}
             {screen === "zap" && <Zap plan={plan} go={go} months={months} />}
             {screen === "convidado" && (
@@ -268,7 +273,7 @@ export function PlanningApp({
                 go={go}
                 backToCouple={() => {
                   setRole("couple");
-                  setPlan(loadPlan());
+                  setPreview(null);
                   go("hoje");
                 }}
               />
@@ -350,15 +355,20 @@ function Rua({
 }
 
 function Criar({
-  plan,
+  plan: saved,
   persist,
   go,
+  account,
 }: {
   plan: PlanState;
   persist: (p: PlanState) => void;
   go: (s: PlanScreen) => void;
+  account: boolean;
 }) {
-  const step = plan.step;
+  const [step, setStep] = useState(0);
+  // Só vai para o plano ao tocar em Continuar: meio nome digitado não aparece no site do casal.
+  const [draft, setDraft] = useState<Partial<PlanState>>({});
+  const plan = { ...saved, ...draft };
   const [err, setErr] = useState("");
   const [bad, setBad] = useState<string[]>([]);
   const [shake, setShake] = useState(0);
@@ -394,19 +404,21 @@ function Criar({
     }
     setBad([]);
     setErr("");
-    if (step < 3) persist({ ...plan, step: step + 1 });
+    persist(plan);
+    setDraft({});
+    if (step < 3) setStep(step + 1);
     else go("hoje");
   };
   const back = () => {
     setBad([]);
     setErr("");
-    if (step > 0) persist({ ...plan, step: step - 1 });
-    else go("rua");
+    if (step > 0) setStep(step - 1);
+    else go(account ? "hoje" : "rua");
   };
   const patch = (partial: Partial<PlanState>, field: string) => {
     setBad((prev) => prev.filter((x) => x !== field));
     if (err) setErr("");
-    persist({ ...plan, ...partial });
+    setDraft((d) => ({ ...d, ...partial }));
   };
   return (
     <div className="mx-auto max-w-md px-4 py-12">
@@ -424,6 +436,7 @@ function Criar({
           <input
             className={fieldCls(bad.includes("p1"))}
             placeholder="Marina"
+            maxLength={80}
             value={plan.p1}
             aria-invalid={bad.includes("p1")}
             onChange={(e) => patch({ p1: e.target.value }, "p1")}
@@ -432,6 +445,7 @@ function Criar({
           <input
             className={fieldCls(bad.includes("p2"))}
             placeholder="Thiago"
+            maxLength={80}
             value={plan.p2}
             aria-invalid={bad.includes("p2")}
             onChange={(e) => patch({ p2: e.target.value }, "p2")}
@@ -463,11 +477,7 @@ function Criar({
             value={plan.rite}
             onChange={(e) => {
               const rite = e.target.value as Rite;
-              persist({
-                ...plan,
-                rite,
-                tasks: plan.tasks.map((t) => (t.id === "docs" ? { ...t, title: docsTaskTitle(rite) } : t)),
-              });
+              patch({ rite, tasks: plan.tasks.map((t) => (t.id === "docs" ? { ...t, title: docsTaskTitle(rite) } : t)) }, "rite");
             }}
           >
             <option value="civil">Só no civil</option>
@@ -497,7 +507,7 @@ function Criar({
             aria-invalid={bad.includes("budget")}
             onChange={(e) => patch({ budget: Number(e.target.value) }, "budget")}
           />
-          <p className="mt-3 text-sm text-wine/50">
+          <p className="mt-3 text-sm text-wine/60">
             Com {plan.guestsTarget} convidados a {money(plan.perHead)} por pessoa, o buffet fica em {money(plan.guestsTarget * plan.perHead)}. O valor por pessoa é uma estimativa nossa; troquem pelo orçamento real quando tiverem.
           </p>
         </>
@@ -510,7 +520,7 @@ function Criar({
               <button
                 key={f}
                 type="button"
-                onClick={() => persist({ ...plan, face: f })}
+                onClick={() => patch({ face: f }, "face")}
                 className={`relative overflow-hidden rounded-xl ${plan.face === f ? "ring-2 ring-wine-light" : ""}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -552,26 +562,30 @@ function Hoje({
   months: number;
   confirmed: number;
   buffet: number;
-  action: { id: string; title: string };
+  action: PlanTask | null;
 }) {
   return (
     <div className="grid gap-8 p-6 lg:grid-cols-[1.1fr_.9fr]">
       <div>
         <p className="text-sm text-wine/70">
-          {plan.p1 || plan.p2 ? `${namesOf(plan)}, faltam` : "Faltam"} {months} meses para o casamento em {plan.city}.
+          {plan.p1 || plan.p2 ? `${namesOf(plan)}, faltam` : "Faltam"} {months} meses para o casamento{plan.city ? ` em ${plan.city}` : ""}.
         </p>
-        <h1 className="mt-4 font-display text-4xl text-wine">{action.title}</h1>
-        <p className="mt-3 max-w-md text-wine/70">Este é o próximo passo. Espaço e igreja costumam ser os primeiros a ter a data reservada, por isso vêm antes do resto.</p>
-        <button
-          type="button"
-          onClick={() => {
-            persist({ ...plan, tasks: plan.tasks.map((t) => (t.id === action.id ? { ...t, done: true } : t)) });
-            go("tarefas");
-          }}
-          className="mt-6 rounded-lg bg-wine px-8 py-3 font-semibold text-white"
-        >
-          Marcar como feito
-        </button>
+        <h1 className="mt-4 font-display text-4xl text-wine">{action ? action.title : "Todas as tarefas feitas"}</h1>
+        {action ? (
+          <>
+            <p className="mt-3 max-w-md text-wine/70">{action.hint}</p>
+            <button
+              type="button"
+              onClick={() => {
+                persist({ ...plan, tasks: plan.tasks.map((t) => (t.id === action.id ? { ...t, done: true } : t)) });
+                go("tarefas");
+              }}
+              className="mt-6 rounded-lg bg-wine px-8 py-3 font-semibold text-white"
+            >
+              Marcar como feito
+            </button>
+          </>
+        ) : null}
         <div className="mt-6 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-wine/12 bg-white p-4">
             <p className="text-sm text-wine/60">Convidados confirmados</p>
@@ -579,7 +593,13 @@ function Hoje({
           </div>
           <div className="rounded-xl border border-wine/12 bg-white p-4">
             <p className="text-sm text-wine/60">Orçamento</p>
-            <p className="font-display text-3xl text-wine">{money(plan.budget)}</p>
+            {plan.budget ? (
+              <p className="font-display text-xl text-wine sm:text-3xl">{money(plan.budget)}</p>
+            ) : (
+              <button type="button" onClick={() => go("criar")} className="mt-1 text-left font-semibold text-wine underline">
+                Definir orçamento
+              </button>
+            )}
           </div>
         </div>
         <p className="mt-4 rounded-xl bg-cream p-3 text-sm text-wine/80">
@@ -589,6 +609,9 @@ function Hoje({
           <Link href="/casal" className="underline">O que falta</Link>
           <Link href="/fornecedores" className="underline">Fornecedores com preço</Link>
           <Link href="/contratos" className="underline">Contratos</Link>
+          <button type="button" onClick={() => go("criar")} className="underline">
+            Data, cidade e orçamento
+          </button>
         </div>
       </div>
       <div className="hidden md:block">
@@ -606,7 +629,7 @@ function Hoje({
   );
 }
 
-function Site({ plan, go, asGuest }: { plan: PlanState; go: (s: PlanScreen) => void; asGuest: () => void }) {
+function Site({ plan, go, account, asGuest }: { plan: PlanState; go: (s: PlanScreen) => void; account: boolean; asGuest: () => void }) {
   return (
     <div>
       <div className="relative h-56 overflow-hidden text-white">
@@ -622,13 +645,19 @@ function Site({ plan, go, asGuest }: { plan: PlanState; go: (s: PlanScreen) => v
       </div>
       <div className="space-y-3 p-6">
         <p className="text-wine/70">No editor vocês trocam fotos, textos, local e lista de presentes.</p>
-        <Link href="/criar" className="inline-block rounded-lg bg-wine px-5 py-2 text-sm font-semibold text-white">
+        <Link href={account ? "/app/editor" : "/criar"} className="inline-block rounded-lg bg-wine px-5 py-2 text-sm font-semibold text-white">
           Editar o site
         </Link>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={asGuest} className="rounded-lg border border-wine/20 px-5 py-2 text-sm font-semibold text-wine">
-            Ver como o convidado vê
-          </button>
+          {account ? (
+            <Link href="/app/preview" className="rounded-lg border border-wine/20 px-5 py-2 text-sm font-semibold text-wine">
+              Ver como o convidado vê
+            </Link>
+          ) : (
+            <button type="button" onClick={asGuest} className="rounded-lg border border-wine/20 px-5 py-2 text-sm font-semibold text-wine">
+              Ver como o convidado vê
+            </button>
+          )}
           <button type="button" onClick={() => go("papel")} className="rounded-lg border border-wine/20 px-5 py-2 text-sm font-semibold text-wine">
             Convite impresso
           </button>
@@ -642,7 +671,7 @@ function Gente({
   plan,
   persist,
   go,
-  confirmGuest,
+  flash,
   confirmed,
   confirmedPeople,
   waiting,
@@ -650,7 +679,7 @@ function Gente({
   plan: PlanState;
   persist: (p: PlanState) => void;
   go: (s: PlanScreen) => void;
-  confirmGuest: (id: string) => void;
+  flash: (m: string) => void;
   confirmed: number;
   confirmedPeople: number;
   waiting: number;
@@ -666,26 +695,13 @@ function Gente({
   };
   const pendingNames = plan.guests.filter((g) => g.status === "pending").map((g) => g.name.split(" ")[0]).join(", ");
   return (
-    <div className="grid gap-8 p-6 lg:grid-cols-2">
-      <div>
+    <div className="p-6">
+      <div className="max-w-2xl">
         <h1 className="font-display text-4xl text-wine">Convidados</h1>
         <p className="mt-2 text-wine/70">
-          {confirmedPeople} confirmaram e {waiting} ainda não responderam. Contando acompanhantes, são {confirmed} lugares no buffet.
+          {confirmedPeople} {confirmedPeople === 1 ? "confirmou" : "confirmaram"} e {waiting} ainda não {waiting === 1 ? "respondeu" : "responderam"}. Contando acompanhantes, buffet para {confirmed}.
         </p>
-        <ul className="mt-4">
-          {plan.guests.map((g) => (
-            <li key={g.id} className="flex items-center justify-between border-b border-wine/10 py-3">
-              <span>{g.name}</span>
-              {g.status === "pending" ? (
-                <button type="button" onClick={() => confirmGuest(g.id)} className="rounded-full bg-accent px-3 py-1 text-sm font-semibold text-wine">
-                  Marcar confirmado
-                </button>
-              ) : (
-                <span className="rounded-full bg-sage/15 px-2 py-1 text-[11px] text-sage">{pill(g)}</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <GuestList guests={plan.guests} onChange={(guests) => persist({ ...plan, guests })} flash={flash} />
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={() => go("mesas")} className="rounded-lg border border-wine/20 px-5 py-2 text-sm font-semibold text-wine">
             Montar as mesas
@@ -713,36 +729,17 @@ function Gente({
                 const file = e.target.files?.[0];
                 if (!file) return;
                 void file.text().then((text) => {
-                  const extra = parseGuestCsv(text);
-                  if (!extra.length) return;
-                  persist({
-                    ...plan,
-                    guests: [
-                      ...plan.guests,
-                      ...extra.filter((g) => !plan.guests.some((x) => x.name.toLowerCase() === g.name.toLowerCase())),
-                    ],
-                  });
+                  const known = new Set(plan.guests.map((g) => g.name.toLowerCase()));
+                  const extra = parseGuestCsv(text).filter((g) => !known.has(g.name.toLowerCase()));
+                  if (!extra.length) return flash("Nenhum convidado novo na planilha.");
+                  persist({ ...plan, guests: [...extra.map(cleanGuest), ...plan.guests] });
+                  flash(extra.length === 1 ? "1 convidado adicionado." : `${extra.length} convidados adicionados.`);
                 });
                 e.target.value = "";
               }}
             />
           </label>
         </div>
-      </div>
-      <div className="hidden rounded-xl border border-wine/12 bg-white p-5 md:block">
-        <p className="text-sm font-semibold text-wine">Detalhes do convidado</p>
-        {plan.guests[2] ? (
-          <>
-            <h2 className="mt-2 font-display text-2xl text-wine">{plan.guests.find((g) => g.id === "joao")?.name}</h2>
-            <p className="mt-3 text-sm text-wine/70">Eventos: {(plan.guests.find((g) => g.id === "joao")?.events.join(", ") || "ainda não")}</p>
-            <p className="text-sm text-wine/70">Comida: {plan.guests.find((g) => g.id === "joao")?.meal || "não informado"}</p>
-            <p className="text-sm text-wine/70">Mesa: {plan.guests.find((g) => g.id === "joao")?.table ?? "sem mesa"}</p>
-            <p className="text-sm text-wine/70">Vem com: {plan.guests.find((g) => g.id === "joao")?.plusOne || "sozinho"}</p>
-            <button type="button" onClick={() => go("mesas")} className="mt-4 rounded-lg border border-wine/20 px-4 py-2 text-sm font-semibold text-wine">
-              Escolher a mesa
-            </button>
-          </>
-        ) : null}
       </div>
     </div>
   );
@@ -768,8 +765,14 @@ function Grana({
   return (
     <div className="grid gap-8 p-6 lg:grid-cols-2">
       <div>
-        <h1 className="font-display text-4xl text-wine">Orçamento de {money(plan.budget)}</h1>
-        <p className="mt-2 text-wine/70">O buffet estimado para os confirmados já usa {usedPct}% desse valor.</p>
+        <h1 className="font-display text-4xl text-wine">{plan.budget ? `Orçamento de ${money(plan.budget)}` : "Orçamento"}</h1>
+        {plan.budget ? (
+          <p className="mt-2 text-wine/70">O buffet estimado para os confirmados já usa {usedPct}% desse valor.</p>
+        ) : (
+          <button type="button" onClick={() => go("criar")} className="mt-2 font-semibold text-wine underline">
+            Definir quanto querem gastar
+          </button>
+        )}
         <div className="mt-4 rounded-xl border border-wine/12 bg-white p-5">
           <p className="text-sm text-wine/60">Buffet: {confirmed} lugares a {money(plan.perHead)}</p>
           <p className="font-display text-3xl text-wine">{money(buffet)}</p>
@@ -794,6 +797,7 @@ function Grana({
               <input
                 className="w-1/2 bg-transparent"
                 placeholder="Nome do buffet"
+                maxLength={200}
                 value={q.name}
                 onChange={(e) => {
                   const quotes = plan.quotes.map((x, j) => (j === i ? { ...x, name: e.target.value } : x));
@@ -878,37 +882,39 @@ function Mesas({
   flash: (m: string) => void;
 }) {
   const standing = plan.guests.filter((g) => g.status === "confirmed" && g.table == null);
-  const tables = [1, 2, 3, 4];
+  // Sempre sobra uma mesa vazia: oito lugares por mesa, ou o que o casal já usou.
+  const last = Math.max(4, Math.ceil(heads(plan.guests) / 8), ...plan.guests.map((g) => (g.table ?? 0) + 1));
+  const tables = Array.from({ length: last }, (_, i) => i + 1);
+  const seat = (g: PlanGuest, table: number | null) => {
+    persist({ ...plan, guests: plan.guests.map((x) => (x.id === g.id ? { ...x, table } : x)) });
+    flash(table ? `${g.name.split(" ")[0]} na mesa ${table}.` : `${g.name.split(" ")[0]} sem mesa.`);
+  };
   return (
     <div className="p-6">
       <h1 className="font-display text-4xl text-wine">Mesas</h1>
       <p className="mt-2 text-wine/70">
-        {standing.length ? `${standing.length} confirmados ainda sem mesa. Toquem no número da mesa ao lado do nome.` : "Todos os confirmados já têm mesa."}
+        {standing.length ? `${standing.length} ${standing.length === 1 ? "confirmado" : "confirmados"} ainda sem mesa.` : "Todos os confirmados já têm mesa."}
       </p>
       <ul className="mt-4 max-w-xl">
         {plan.guests.map((g) => (
           <li key={g.id} className="flex items-center justify-between border-b border-wine/10 py-3">
             <span>{g.name}</span>
-            {g.table ? (
-              <span className="rounded-full bg-sage/15 px-2 py-1 text-[11px] text-sage">mesa {g.table}</span>
-            ) : g.status === "confirmed" ? (
-              <span className="flex gap-1">
+            {g.status === "confirmed" ? (
+              <select
+                aria-label={`Mesa de ${g.name}`}
+                value={g.table ?? ""}
+                onChange={(e) => seat(g, Number(e.target.value) || null)}
+                className="rounded-lg border border-wine/20 bg-white px-3 py-1.5 text-sm text-wine"
+              >
+                <option value="">Sem mesa</option>
                 {tables.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => {
-                      persist({ ...plan, guests: plan.guests.map((x) => (x.id === g.id ? { ...x, table: n } : x)) });
-                      flash(`${g.name.split(" ")[0]} na mesa ${n}.`);
-                    }}
-                    className="rounded-full bg-accent px-2 py-1 text-xs font-semibold text-wine"
-                  >
-                    {n}
-                  </button>
+                  <option key={n} value={n}>
+                    Mesa {n}
+                  </option>
                 ))}
-              </span>
+              </select>
             ) : (
-              <span className="text-xs text-wine/50">não confirmou</span>
+              <span className="shrink-0 text-xs text-wine/60">{g.status === "declined" ? "não vem" : "não confirmou"}</span>
             )}
           </li>
         ))}
@@ -924,8 +930,7 @@ function Mesas({
                 flash("Todos os confirmados já têm mesa.");
                 return;
               }
-              persist({ ...plan, guests: plan.guests.map((x) => (x.id === first.id ? { ...x, table: n } : x)) });
-              flash(`${first.name.split(" ")[0]} na mesa ${n}.`);
+              seat(first, n);
             }}
             className={`grid aspect-square place-items-center rounded-full border-2 border-dashed border-accent-ink p-4 text-center text-sm ${plan.guests.some((g) => g.table === n) ? "bg-[#f4ece4]" : ""}`}
           >
@@ -946,17 +951,20 @@ function Hotel({
   plan,
   go,
   door,
+  account,
   previewGuest,
 }: {
   plan: PlanState;
   go: (s: PlanScreen) => void;
   door: "guest" | "couple" | "assessor";
+  account: boolean;
   previewGuest: () => void;
 }) {
   return (
     <div className="p-6">
       <h1 className="font-display text-4xl text-wine">Hospedagem</h1>
       <p className="mt-2 max-w-lg text-wine/70">Os hotéis que vocês indicarem aparecem no site. Cada convidado reserva e paga o próprio quarto.</p>
+      {plan.hotels.length ? null : <p className="mt-4 text-sm text-wine/60">Nenhum hotel indicado ainda.</p>}
       {plan.hotels.map((h) => (
         <div key={h.name} className="mt-4 max-w-lg rounded-xl border border-wine/12 bg-white p-5">
           <strong className="text-wine">{h.name}</strong>
@@ -974,13 +982,15 @@ function Hotel({
           </a>
         </div>
       ))}
-      <button
-        type="button"
-        onClick={() => (door === "guest" ? go("convidado") : door === "couple" ? previewGuest() : go("mais"))}
-        className="mt-6 rounded-lg bg-wine px-6 py-3 font-semibold text-white"
-      >
-        {door === "guest" ? "Voltar ao site" : "Ver como aparece no site"}
-      </button>
+      {account ? null : (
+        <button
+          type="button"
+          onClick={() => (door === "guest" ? go("convidado") : door === "couple" ? previewGuest() : go("mais"))}
+          className="mt-6 rounded-lg bg-wine px-6 py-3 font-semibold text-white"
+        >
+          {door === "guest" ? "Voltar ao site" : "Ver como aparece no site"}
+        </button>
+      )}
     </div>
   );
 }
@@ -1003,12 +1013,10 @@ function Papel({ plan, persist }: { plan: PlanState; persist: (p: PlanState) => 
 }
 
 function Mais({
-  plan,
   go,
   account,
   sitAssessor,
 }: {
-  plan: PlanState;
   go: (s: PlanScreen) => void;
   account?: boolean;
   sitAssessor: () => void;
@@ -1017,19 +1025,11 @@ function Mais({
     <div className="space-y-4 p-6">
       <h1 className="font-display text-4xl text-wine">Mais opções</h1>
       <div className="max-w-lg rounded-xl border border-wine/12 bg-white p-5">
-        <strong className="text-wine">Assessoria: {plan.assessoraNome}</strong>
-        <p className="mt-1 text-sm text-wine/60">
-          {plan.assessora ? "Já tem acesso a convidados, tarefas e roteiro do dia. Não vê valores nem a chave PIX." : "Mandem um link para a assessora acompanhar convidados, tarefas e roteiro. Ela não vê valores nem a chave PIX."}
-        </p>
-        {plan.assessora ? (
-          <button type="button" onClick={sitAssessor} className="mt-3 rounded-lg bg-wine px-4 py-2 text-sm font-semibold text-white">
-            Ver o que a assessoria vê
-          </button>
-        ) : (
-          <button type="button" onClick={sitAssessor} className="mt-3 rounded-lg bg-wine px-4 py-2 text-sm font-semibold text-white">
-            Convidar a assessoria
-          </button>
-        )}
+        <strong className="text-wine">Assessoria</strong>
+        <p className="mt-1 text-sm text-wine/60">O convite por link ainda não existe. Aqui dá para ver como será a visão dela: convidados, tarefas e roteiro, sem valores nem a chave PIX.</p>
+        <button type="button" onClick={sitAssessor} className="mt-3 rounded-lg bg-wine px-4 py-2 text-sm font-semibold text-white">
+          Ver como a assessoria
+        </button>
       </div>
       {[
         ["tarefas", "Tarefas", "O que falta fazer, com a mensagem da semana pronta para o WhatsApp."],
@@ -1056,7 +1056,7 @@ function Mais({
           <p className="text-sm text-wine/60">{d}</p>
         </Link>
       ))}
-      <Link href="/criar" className="block max-w-lg text-sm font-semibold text-wine underline">
+      <Link href={account ? "/app/editor" : "/criar"} className="block max-w-lg text-sm font-semibold text-wine underline">
         Editar o site
       </Link>
       {account ? (
@@ -1079,12 +1079,13 @@ function Mais({
 function Assessora({ plan, go, confirmed }: { plan: PlanState; go: (s: PlanScreen) => void; confirmed: number }) {
   return (
     <div className="p-6">
-      <p className="text-sm text-wine/70">Assessoria de {plan.assessoraNome}</p>
+      <p className="text-sm text-wine/70">Visão da assessoria</p>
       <h1 className="mt-1 font-display text-4xl text-wine">
         {namesOf(plan)}
       </h1>
       <p className="mt-2 text-wine/70">
-        Casamento em {plan.city}, no dia {plan.date.split("-").reverse().join("/")}.
+        Casamento{plan.city ? ` em ${plan.city}` : ""}
+        {plan.date ? `, no dia ${plan.date.split("-").reverse().join("/")}` : ""}.
       </p>
       <div className="mt-4 max-w-lg rounded-xl border border-wine/12 bg-white p-5">
         <strong>Confirmações de presença</strong>
@@ -1098,23 +1099,26 @@ function Assessora({ plan, go, confirmed }: { plan: PlanState; go: (s: PlanScree
   );
 }
 
-function Roteiro() {
-  const items = [
-    ["15h", "Maquiagem na suíte"],
-    ["17h", "Cerimônia na igreja"],
-    ["20h", "Festa no salão"],
-  ];
+function Roteiro({ dayPlan }: { dayPlan: PlanExtra["dayPlan"] }) {
+  const items = [...dayPlan].sort((a, b) => a.time.localeCompare(b.time));
   return (
     <div className="grid gap-8 p-6 lg:grid-cols-2">
       <div>
         <h1 className="font-display text-4xl text-wine">Roteiro do dia</h1>
         <p className="mt-2 text-wine/70">Vocês e a assessoria veem os mesmos horários.</p>
-        {items.map(([h, t]) => (
-          <div key={h} className="mt-4 border-b border-wine/10 pb-3">
-            <strong className="text-wine">{h}</strong>
-            <p className="text-sm text-wine/60">{t}</p>
+        {items.length ? null : <p className="mt-4 text-sm text-wine/60">Nenhum horário ainda.</p>}
+        {items.map((i, n) => (
+          <div key={n} className="mt-4 border-b border-wine/10 pb-3">
+            <strong className="text-wine">{i.time}</strong>
+            <p className="text-sm text-wine/60">
+              {i.what}
+              {i.who ? ` (${i.who})` : ""}
+            </p>
           </div>
         ))}
+        <Link href="/dia-d" className="mt-5 inline-block rounded-lg bg-wine px-6 py-3 font-semibold text-white">
+          Editar horários
+        </Link>
       </div>
       <div className="hidden md:block">
         <div className="rounded-xl border border-wine/12 bg-white p-5">
@@ -1124,7 +1128,6 @@ function Roteiro() {
         <div className="mt-3 rounded-xl border border-wine/12 bg-white p-5">
           <strong>Para a equipe</strong>
           <p className="text-sm text-wine/60">A assessoria manda os mesmos horários para os fornecedores.</p>
-          <Link href="/dia-d" className="mt-2 inline-block text-sm font-semibold text-wine underline">Abrir o roteiro completo com check-in</Link>
         </div>
       </div>
     </div>
@@ -1147,6 +1150,7 @@ function Caderno({ plan, persist }: { plan: PlanState; persist: (p: PlanState) =
       <textarea
         className={`${fieldCls(Boolean(err), "max-w-lg p-3")} mt-4`}
         rows={3}
+        maxLength={4000}
         value={text}
         aria-invalid={Boolean(err)}
         onChange={(e) => {
@@ -1346,6 +1350,7 @@ function Endereco({
           if (err) setErr("");
         }}
         placeholder="Seu nome completo"
+        maxLength={120}
       />
       <label className="mt-4 block text-sm text-wine/70">Endereço</label>
       <input
@@ -1358,6 +1363,7 @@ function Endereco({
           if (err) setErr("");
         }}
         placeholder="Rua, número, bairro"
+        maxLength={400}
       />
       {err ? (
         <p className="mt-3 text-sm font-semibold text-wine" role="alert">
@@ -1379,20 +1385,7 @@ function Endereco({
             ...plan,
             guests: existing
               ? plan.guests.map((g) => (g.id === existing.id ? { ...g, address: addr.trim() } : g))
-              : [
-                  {
-                    id: `addr-${Date.now()}`,
-                    name: who,
-                    status: "pending",
-                    meal: "",
-                    events: [],
-                    plusOne: "",
-                    partySize: 1,
-                    table: null,
-                    address: addr.trim(),
-                  },
-                  ...plan.guests,
-                ],
+              : [newGuest(who, { address: addr.trim() }), ...plan.guests],
           });
           flash(`Endereço de ${who.split(" ")[0]} salvo.`);
           setName("");

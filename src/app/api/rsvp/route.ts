@@ -42,8 +42,8 @@ export async function POST(request: Request) {
   const plan = PLANS[tenant.plan as keyof typeof PLANS];
 
   // Convidado que já está na lista do casal (mesmo e-mail, ou mesmo nome) é atualizado, não duplicado.
-  const list = await query<{ id: string; name: string; email: string | null }>(
-    "select id, name, email from guests where tenant_id = $1",
+  const list = await query<{ id: string; name: string; email: string | null; rsvp_status: string }>(
+    "select id, name, email, rsvp_status from guests where tenant_id = $1",
     [tenant.id],
   );
   const mail = email?.trim().toLowerCase();
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   if (match) {
     await query(
       `update guests set email = coalesce($2, email), phone = coalesce($3, phone), rsvp_status = $4,
-              meal_choice = $5, notes = coalesce($6, notes), plus_one = $7, plus_one_name = $8,
+              meal_choice = coalesce($5, meal_choice), notes = coalesce($6, notes), plus_one = $7, plus_one_name = $8,
               party_size = $9, kids = $10, events = $11
         where id = $1`,
       [match.id, ...values],
@@ -75,7 +75,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  if (list.length >= plan.maxGuests) {
+  // O limite do plano é de confirmações: a lista que o casal monta no planejamento não conta.
+  if (list.filter((g) => g.rsvp_status !== "pending").length >= plan.maxGuests) {
     return NextResponse.json(
       { error: "Limite de convidados atingido para este plano" },
       { status: 403 },
