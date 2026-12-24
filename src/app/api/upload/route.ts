@@ -10,6 +10,7 @@ export async function POST(request: Request) {
   try {
     return NextResponse.json({ url: await savePhoto(user.id, file) });
   } catch (err) {
+    console.error("Falha ao salvar foto:", err);
     return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }
 }
