@@ -52,7 +52,7 @@ export default function CasalPage() {
       <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-[1.1fr_.9fr]">
         <div>
           <p className="text-xs text-wine/50">
-            {plan.p1 || plan.p2 ? `${names}, ` : ""}{plan.city}, {plan.date ? plan.date.split("-").reverse().join("/") : "data a definir"}
+            {plan.p1 || plan.p2 ? `${names}, ` : ""}{plan.city ? `${plan.city}, ` : ""}{plan.date ? plan.date.split("-").reverse().join("/") : "data a definir"}
           </p>
           <h1 className="mt-2 font-display text-5xl text-wine">O casamento está {pr.pct}% pronto</h1>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-cream" aria-label={`${pr.pct}% pronto`}>
@@ -123,7 +123,7 @@ export default function CasalPage() {
         <div>
           <h2 className="font-display text-2xl text-wine">Orçamento por categoria</h2>
           <p className="text-sm text-wine/60">
-            Orçamento total de {money(plan.budget)}. Já contratado: {money(pr.contracted)}. Já pago: {money(pr.paid)}.
+            Orçamento total: {plan.budget ? money(plan.budget) : "a definir"}. Já contratado: {money(pr.contracted)}. Já pago: {money(pr.paid)}.
           </p>
           <div className="mt-3 space-y-2">
             {CATEGORIES.map((c) => {

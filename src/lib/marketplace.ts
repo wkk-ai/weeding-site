@@ -1,4 +1,4 @@
-import { loadPlan, type PlanState } from "@/lib/planning";
+import { type PlanState } from "@/lib/planning";
 
 /*
  * Marketplace de fornecedores (fases 2 a 4 do plano de negócios).
@@ -848,10 +848,6 @@ export function monthsLeft(date: string): number | null {
   const [y, mo] = date.split("-").map(Number);
   const now = new Date();
   return Math.max(0, (y - now.getFullYear()) * 12 + (mo - 1 - now.getMonth()));
-}
-
-export function currentPlan() {
-  return loadPlan();
 }
 
 export function cityIdFromPlan(plan: PlanState) {
